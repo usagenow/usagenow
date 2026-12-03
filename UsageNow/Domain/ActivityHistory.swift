@@ -54,6 +54,7 @@ struct ActivityHistory: Sendable, Equatable {
         var start: Date
         var tokens: Int64 = 0
         var requests: Int64 = 0
+        var isRequestCountKnown = true
         var estimatedCost: Decimal?
         var isCostComplete = true
         var credits: Decimal?
@@ -102,7 +103,8 @@ extension ActivityHistory {
             return Day(
                 start: start,
                 tokens: summary.tokens,
-                requests: summary.requests,
+                requests: summary.isRequestCountKnown ? summary.requests : 0,
+                isRequestCountKnown: summary.isRequestCountKnown,
                 estimatedCost: summary.estimatedCost,
                 isCostComplete: summary.isCostComplete,
                 models: summary.models
@@ -113,7 +115,7 @@ extension ActivityHistory {
             metric: .tokens,
             days: days,
             tokens: total.tokens,
-            requests: total.requests,
+            requests: total.isRequestCountKnown ? total.requests : 0,
             estimatedCost: total.estimatedCost,
             isCostComplete: total.isCostComplete,
             credits: nil,

@@ -14,7 +14,7 @@ struct AntigravityProviderTests {
 
     private func server(ports: [Int], transport: any HTTPTransport, store: QuotaCacheStore<[UsageWindow]>? = nil) -> AntigravityLocalServer {
         let endpoints = ports.map { AntigravityEndpoint(port: $0, csrf: "test-csrf") }
-        return AntigravityLocalServer(discover: { endpoints }, transport: transport, minimumInterval: 0, lastKnownLimits: store)
+        return AntigravityLocalServer(discover: { .init(endpoints: endpoints) }, transport: transport, minimumInterval: 0, lastKnownLimits: store)
     }
 
     private func provider(_ server: AntigravityLocalServer, installed: Bool = true, at date: Date? = nil) -> AntigravityProvider {
@@ -35,6 +35,23 @@ struct AntigravityProviderTests {
         #expect(snapshot.windows.isEmpty)
         #expect(snapshot.quotaUnavailableReason == .toolNotRunning)
         #expect(QuotaUnavailableReason.toolNotRunning.message(for: .antigravity) == "Open Antigravity, or sign in with agy in Terminal, to update usage limits.")
+    }
+
+    @Test func runningHostBridgeAppWithoutCLIShowsSetupHint() async throws {
+        let discovery = AntigravityProcessScan.scan(psOutput: AntigravityFixture.hostBridgeProcess) { _ in
+            Issue.record("Host Bridge should not be probed for legacy ports")
+            return []
+        }
+        #expect(discovery.hasHostBridgeServer)
+        #expect(discovery.endpoints.isEmpty)
+        let transport = RoutedTransport()
+        let server = AntigravityLocalServer(discover: { discovery }, transport: transport)
+
+        let snapshot = try await provider(server, installed: false).fetchSnapshot(trigger: .automatic)
+        #expect(snapshot.status == .available, "The running app can be found even without the CLI or its data folder")
+        #expect(snapshot.windows.isEmpty)
+        #expect(snapshot.quotaUnavailableReason == .requiresAntigravityCLI)
+        #expect(await transport.requests.isEmpty)
     }
 
     @Test func runningAgyGivesScopedWindowsAndTier() async throws {
@@ -171,6 +188,10 @@ actor RoutedTransport: HTTPTransport {
 }
 
 enum AntigravityFixture {
+    static let hostBridgeProcess = """
+    91 /Applications/Antigravity.app/Contents/language_server --app_data_dir antigravity --host_bridge_url=http://127.0.0.1:51234 --read_host_bridge_token_from_stdin
+    """
+
     static let summary = #"""
     {"response": {"groups": [
       {"displayName": "Gemini Models", "buckets": [

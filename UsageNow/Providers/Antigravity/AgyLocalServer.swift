@@ -7,17 +7,16 @@ struct AntigravityEndpoint: Sendable, Equatable {
     var csrf: String
 }
 
+struct AntigravityServerDiscovery: Sendable {
+    var endpoints: [AntigravityEndpoint] = []
+    var hasHostBridgeServer = false
+}
+
 /// Reads Antigravity limits from the Antigravity app's language server.
 ///
-/// The Antigravity app runs a `language_server` on a loopback port and prints
-/// that port and a CSRF token in its own command line. UsageNow reads just
-/// those two arguments (via `ps`), then asks the server for the same quota
-/// summary the app's `/usage` panel shows. It reads no credentials, no other
-/// arguments, and no process memory, and talks only to `127.0.0.1`.
-///
-/// The Antigravity CLI (`agy`) runs a server too, but it keeps its CSRF token
-/// in memory only, so UsageNow can't authenticate to it — the app must be
-/// running. When nothing answers, the last limits stay for a day, marked stale.
+/// Older versions advertise a loopback endpoint and its CSRF token. Newer
+/// versions can use Host Bridge instead. In that case the provider can use
+/// the official CLI report. Last known limits keep their original date.
 actor AntigravityLocalServer {
     static let service = "exa.language_server_pb.LanguageServerService"
 
@@ -28,17 +27,19 @@ actor AntigravityLocalServer {
         case running
         /// A server answered, but its reply couldn't be used.
         case unusableAnswer
+        /// The app is running and the legacy connection isn't available.
+        case requiresCLI
     }
 
     private(set) var reachability = Reachability.unknown
     private(set) var tierName: String?
 
-    private let discover: @Sendable () async -> [AntigravityEndpoint]
+    private let discover: @Sendable () async -> AntigravityServerDiscovery
     private let transport: any HTTPTransport
     private let cache: QuotaCache<[UsageWindow]>
 
     init(
-        discover: @escaping @Sendable () async -> [AntigravityEndpoint] = { await AntigravityProcessScan.endpointsInBackground() },
+        discover: @escaping @Sendable () async -> AntigravityServerDiscovery = { await AntigravityProcessScan.inBackground() },
         transport: any HTTPTransport = LoopbackTransport(),
         minimumInterval: TimeInterval = 60,
         lastKnownLimits: QuotaCacheStore<[UsageWindow]>? = nil
@@ -55,13 +56,9 @@ actor AntigravityLocalServer {
     }
 
     private func fetch() async -> QuotaFetchResult<[UsageWindow]> {
-        let endpoints = await discover()
-        guard !endpoints.isEmpty else {
-            reachability = .notRunning
-            return .unavailable
-        }
+        let discovery = await discover()
         var answered = false
-        for endpoint in endpoints {
+        for endpoint in discovery.endpoints {
             for scheme in ["https", "http"] {
                 guard let (status, data) = await call("RetrieveUserQuotaSummary", endpoint: endpoint, scheme: scheme) else { continue }
                 answered = true
@@ -80,7 +77,11 @@ actor AntigravityLocalServer {
                 return .value(windows)
             }
         }
-        reachability = answered ? .unusableAnswer : .notRunning
+        if discovery.hasHostBridgeServer {
+            reachability = .requiresCLI
+        } else {
+            reachability = answered ? .unusableAnswer : .notRunning
+        }
         return .unavailable
     }
 
@@ -98,41 +99,42 @@ actor AntigravityLocalServer {
     }
 }
 
-/// Finds the Antigravity app's language server: its CSRF token and loopback
-/// port, from its command line and listening sockets.
-///
-/// Reads only two of its arguments — the CSRF token and the port — and only
-/// from `language_server` processes that identify themselves as Antigravity.
-/// No other process's arguments are used, and no memory is read.
+/// Finds supported legacy endpoints and recognizes a running Antigravity
+/// server that uses Host Bridge. Bridge flags are used only as markers.
 enum AntigravityProcessScan {
     private static let csrfFlag = "--csrf_token"
     private static let portFlag = "--extension_server_port"
     private static let markers = ["antigravity", "antigravity-ide"]
 
-    /// `endpoints()` on a dispatch queue. Running `ps` and `lsof` blocks
-    /// until they exit, and blocking one of Swift's few concurrency threads
-    /// holds up every other provider's refresh behind it.
-    static func endpointsInBackground() async -> [AntigravityEndpoint] {
+    /// Run the blocking `ps` and `lsof` calls off Swift's cooperative pool.
+    static func inBackground() async -> AntigravityServerDiscovery {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
-                continuation.resume(returning: endpoints())
+                continuation.resume(returning: scan(psOutput: runPS(), listeningPorts: listeningPorts(pid:)))
             }
         }
     }
 
-    static func endpoints() -> [AntigravityEndpoint] {
-        var results: [AntigravityEndpoint] = []
-        for candidate in candidates(psOutput: runPS()) {
-            guard let csrf = value(of: csrfFlag, in: candidate.command), !csrf.isEmpty else { continue }
-            var ports = listeningPorts(pid: candidate.pid)
+    static func scan(psOutput: String, listeningPorts: (Int32) -> [Int]) -> AntigravityServerDiscovery {
+        var discovery = AntigravityServerDiscovery()
+        for candidate in candidates(psOutput: psOutput) {
+            guard let csrf = value(of: csrfFlag, in: candidate.command), !csrf.isEmpty else {
+                if candidate.command.split(whereSeparator: \.isWhitespace).contains(where: {
+                    $0 == "--read_host_bridge_token_from_stdin" || $0 == "--host_bridge_url" || $0.hasPrefix("--host_bridge_url=")
+                }) {
+                    discovery.hasHostBridgeServer = true
+                }
+                continue
+            }
+            var ports = listeningPorts(candidate.pid)
             if let declared = value(of: portFlag, in: candidate.command).flatMap({ Int($0) }), !ports.contains(declared) {
                 ports.insert(declared, at: 0)
             }
-            for port in ports where !results.contains(where: { $0.port == port }) {
-                results.append(AntigravityEndpoint(port: port, csrf: csrf))
+            for port in ports where !discovery.endpoints.contains(where: { $0.port == port }) {
+                discovery.endpoints.append(AntigravityEndpoint(port: port, csrf: csrf))
             }
         }
-        return results
+        return discovery
     }
 
     /// `language_server` processes that identify as Antigravity, PID and command.

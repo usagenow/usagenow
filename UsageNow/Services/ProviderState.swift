@@ -25,6 +25,25 @@ struct ProviderState: Sendable, Equatable, Identifiable {
         if let snapshot { return snapshot.status != .notInstalled }
         return failure != nil
     }
+
+    /// Connection guidance shared by the popover and Overview.
+    var connectionIssueMessage: String? {
+        guard let snapshot else { return nil }
+        switch snapshot.status {
+        case .available:
+            return nil
+        case .notAuthenticated where ProviderCatalog.definition(for: provider).apiKey != nil:
+            return String(localized: "\(displayName) rejected the connection. Sign in again or replace the credential in Settings › Providers.")
+        case .notAuthenticated where account != nil:
+            return String(localized: "No sign-in or sessions in this account’s folder. Check it in Settings › Providers.")
+        case .notAuthenticated:
+            return String(localized: "Sign in to \(displayName) to view usage")
+        case .unavailable:
+            return snapshot.quotaUnavailableReason?.message(for: provider) ?? String(localized: "Usage limits unavailable")
+        case .notInstalled:
+            return String(localized: "\(displayName) isn’t installed")
+        }
+    }
 }
 
 struct RefreshFailure: Sendable, Equatable {

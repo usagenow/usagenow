@@ -2,6 +2,17 @@
 
 What's New in Hebrew: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code מציג טוקנים מסשנים מקומיים, מודלים ועלות משוערת בשורת התפריטים ובסקירה.
+
+### Fixed
+
+- מסך הסקירה מכבד את ההגדרה להצגת אחוז השימוש או היתרה ומציג את מצב החשבון לפני הקריאה הראשונה.
+- Antigravity מציג מתי המגבלות נקראו דרך ה-CLI הרשמי ומסביר כיצד להגדיר אותו בעת הצורך.
+
 ## 1.1.2
 
 ### תיקונים

@@ -8,7 +8,7 @@ enum LocalToolDiscovery {
             .antigravity: [".gemini/antigravity", ".gemini/antigravity-cli"],
             .kiro: [".kiro"], .warp: ["Library/Application Support/dev.warp.Warp-Stable"],
             .opencode: [".local/share/opencode"], .qoder: [".qoder"], .qwen: [".qwen"],
-            .cline: [".cline"], .grok: [".grok"],
+            .cline: [".cline"], .grok: [".grok"], .mistral: [".vibe"],
             .windsurf: ["Library/Application Support/Windsurf"],
             .jetbrains: ["Library/Application Support/JetBrains"],
         ]

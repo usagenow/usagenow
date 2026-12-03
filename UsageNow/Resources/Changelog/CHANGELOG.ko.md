@@ -2,6 +2,17 @@
 
 What's New in Korean: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.2.0
+
+### Added
+
+- 메뉴 막대와 개요에서 Mistral Vibe Code의 로컬 세션 토큰, 모델, 예상 비용을 확인할 수 있습니다.
+
+### Fixed
+
+- 개요에서 남은 비율 또는 사용한 비율 설정을 따르고 첫 데이터를 읽기 전에도 계정 상태를 표시합니다.
+- Antigravity의 한도를 공식 CLI에서 읽으면 출처를 표시하고 필요한 경우 설정 방법을 안내합니다.
+
 ## 1.1.2
 
 ### 수정

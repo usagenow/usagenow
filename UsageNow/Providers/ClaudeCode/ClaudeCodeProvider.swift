@@ -111,7 +111,7 @@ extension ClaudeCodeProvider {
         let isComplete = !windows.isEmpty && windows.allSatisfy { $0.usage != nil }
         guard isComplete else { return reason }
         switch reason {
-        case .signInExpired, .permissionDenied:
+        case .signInExpired, .permissionDenied, .requiresAntigravityCLI:
             return reason
         case .temporarilyUnavailable, .toolNotRunning:
             let age = now.timeIntervalSince(limitsDate ?? .distantPast)

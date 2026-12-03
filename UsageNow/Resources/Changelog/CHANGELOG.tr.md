@@ -1,3 +1,14 @@
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code yerel oturumların belirteçlerini, modellerini ve tahmini maliyetini menü çubuğunda ve Genel Bakış’ta gösterir.
+
+### Fixed
+
+- Genel Bakış, kalan veya kullanılan yüzde ayarına uyar ve ilk okuma öncesinde hesap durumunu gösterir.
+- Antigravity, resmî CLI’dan okunan limitleri belirtir ve gerekirse kurulum adımlarını gösterir.
+
 ## 1.1.2
 
 ### Düzeltmeler

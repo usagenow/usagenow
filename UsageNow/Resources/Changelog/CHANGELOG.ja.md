@@ -2,6 +2,17 @@
 
 What's New in Japanese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code のローカルセッションのトークン、モデル、推定コストをメニューバーと概要に表示します。
+
+### Fixed
+
+- 概要は使用済み・残りの割合の設定に従い、最初の読み取り前からアカウントの状態を表示します。
+- Antigravity の上限を公式 CLI で取得した場合は取得元を表示し、必要に応じて設定方法を案内します。
+
 ## 1.1.2
 
 ### 修正

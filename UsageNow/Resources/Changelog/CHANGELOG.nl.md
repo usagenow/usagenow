@@ -1,5 +1,16 @@
 # Wijzigingen
 
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code toont lokale tokens, modellen en geschatte kosten in de menubalk en het overzicht.
+
+### Fixed
+
+- Overzicht volgt de instelling voor resterende of gebruikte percentages en toont de accountstatus vóór de eerste meting.
+- Antigravity markeert limieten uit de officiële CLI en legt uit hoe je die zo nodig instelt.
+
 ## 1.1.2
 
 ### Opgelost

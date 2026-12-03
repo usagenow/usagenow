@@ -87,17 +87,10 @@ struct ProviderUsageView: View {
                     ActivityHistoryView(history: history)
                 }
                 ModelActivityView(models: snapshot.modelActivity)
-            case .notAuthenticated where ProviderCatalog.definition(for: state.provider).apiKey != nil:
-                StatusMessage(text: String(localized: "\(state.displayName) rejected the connection. Sign in again or replace the credential in Settings › Providers."))
-            case .notAuthenticated where state.account != nil:
-                // An added folder with nothing in it: usually the wrong folder.
-                StatusMessage(text: String(localized: "No sign-in or sessions in this account’s folder. Check it in Settings › Providers."))
-            case .notAuthenticated:
-                StatusMessage(text: String(localized: "Sign in to \(state.displayName) to view usage"))
-            case .unavailable:
-                StatusMessage(text: String(localized: "Usage limits unavailable"))
-            case .notInstalled:
-                StatusMessage(text: String(localized: "\(state.displayName) isn’t installed"))
+            case .notAuthenticated, .unavailable, .notInstalled:
+                if let message = state.connectionIssueMessage {
+                    StatusMessage(text: message)
+                }
             }
         }
     }
@@ -154,7 +147,7 @@ private struct ProviderHeaderView: View {
     }
 }
 
-private struct StatusMessage: View {
+struct StatusMessage: View {
     let text: String
 
     var body: some View {

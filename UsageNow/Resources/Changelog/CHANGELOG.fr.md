@@ -2,6 +2,17 @@
 
 What's New in French: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code affiche les jetons locaux, les modèles et le coût estimé dans la barre des menus et la vue d’ensemble.
+
+### Fixed
+
+- La vue d’ensemble respecte le choix du pourcentage restant ou utilisé et affiche l’état des comptes avant la première lecture.
+- Antigravity identifie les limites lues via la CLI officielle et indique comment la configurer si nécessaire.
+
 ## 1.1.2
 
 ### Corrections

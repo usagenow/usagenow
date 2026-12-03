@@ -2,6 +2,17 @@
 
 What's New in German: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code zeigt lokale Tokens, Modelle und geschätzte Kosten in der Menüleiste und in der Übersicht.
+
+### Fixed
+
+- Die Übersicht übernimmt die Einstellung für verbleibende oder verwendete Prozentwerte und zeigt den Status von Konten vor der ersten Messung.
+- Antigravity kennzeichnet Nutzungslimits aus der offiziellen CLI und zeigt bei Bedarf einen Hinweis zur Einrichtung.
+
 ## 1.1.2
 
 ### Behoben

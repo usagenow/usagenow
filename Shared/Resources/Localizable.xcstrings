@@ -21060,6 +21060,82 @@
         }
       }
     },
+    "To read limits for this Antigravity version, install Antigravity CLI if needed and sign in with agy in Terminal." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installiere bei Bedarf Antigravity CLI und melde dich mit agy im Terminal an, um die Limits dieser Antigravity-Version zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ver los límites de esta versión de Antigravity, instala Antigravity CLI si hace falta e inicia sesión con agy en Terminal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour afficher les limites de cette version d’Antigravity, installez Antigravity CLI si nécessaire et connectez-vous avec agy dans Terminal."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כדי להציג את המגבלות בגרסה זו של Antigravity, התקינו את Antigravity CLI לפי הצורך והתחברו באמצעות agy ב-Terminal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンの Antigravity の利用上限を表示するには、必要に応じて Antigravity CLI をインストールし、ターミナルで agy にログインしてください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity-дің осы нұсқасындағы лимиттерді көру үшін қажет болса Antigravity CLI орнатып, Терминалда agy арқылы кіріңіз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 버전의 Antigravity 사용 한도를 보려면 필요한 경우 Antigravity CLI를 설치하고 터미널에서 agy로 로그인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer zo nodig Antigravity CLI en meld je in Terminal aan met agy om de limieten van deze Antigravity-versie te bekijken."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ver os limites desta versão do Antigravity, instale o Antigravity CLI se necessário e inicie sessão com agy no Terminal."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы видеть лимиты этой версии Antigravity, установите Antigravity CLI, если он ещё не установлен, и войдите через agy в Терминале."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Antigravity sürümünün limitlerini görmek için gerekirse Antigravity CLI’ı yükleyin ve Terminal’de agy ile giriş yapın."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity’ning bu versiyasidagi limitlarni köriş uçun, kerak bölsa, Antigravity CLI’ni örnating va Terminal’da agy orqali kiring."
+          }
+        }
+      }
+    },
     "Token saved" : {
       "localizations" : {
         "de" : {
@@ -22576,6 +22652,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Warp agent sörovlari va kreditlarini kuzatiş."
+          }
+        }
+      }
+    },
+    "Track Vibe Code tokens, models, and estimated cost." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens, Modelle und geschätzte Kosten von Vibe Code verfolgen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta los tokens, los modelos y el coste estimado de Vibe Code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez les jetons, les modèles et le coût estimé de Vibe Code."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מעקב אחר הטוקנים, המודלים והעלות המשוערת של Vibe Code."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibe Code のトークン、モデル、推定コストを確認できます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibe Code токендерін, модельдерін және болжамды құнын бақылаңыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibe Code의 토큰, 모델, 예상 비용을 확인합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volg tokens, modellen en geschatte kosten van Vibe Code."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe tokens, modelos e custo estimado do Vibe Code."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отслеживайте токены, модели и примерную стоимость Vibe Code."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibe Code belirteçlerini, modellerini ve tahmini maliyetini izleyin."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibe Code tokenlari, modellari va taxminiy narxini kuzating."
           }
         }
       }

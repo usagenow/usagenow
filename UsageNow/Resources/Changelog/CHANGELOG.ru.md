@@ -2,6 +2,17 @@
 
 What's New in Russian: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code показывает токены локальных сессий, модели и оценку стоимости в строке меню и Overview.
+
+### Fixed
+
+- Обзор учитывает настройку «осталось / использовано» и показывает состояние аккаунта до первого чтения данных.
+- Antigravity помечает лимиты, полученные через официальный CLI, и при необходимости подсказывает, как его настроить.
+
 ## 1.1.2
 
 ### Исправлено

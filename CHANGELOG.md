@@ -2,6 +2,17 @@
 
 All notable changes to UsageNow. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code activity in the menu bar and Overview, with local tokens, models, and estimated cost by session start.
+
+### Fixed
+
+- Overview follows the selected remaining or used percentage style and shows account status before the first reading.
+- Antigravity labels limits read through the official CLI and explains how to set it up when the desktop app uses Host Bridge.
+
 ## 1.1.2
 
 ### Fixed

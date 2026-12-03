@@ -62,6 +62,7 @@ struct UsageNowApp: App {
         Window("Overview", id: "overview") {
             OverviewView(store: appState.store, accountSets: appState.accountSets)
                 .appLanguage(appState.preferences.languageAtLaunch)
+                .environment(\.usageAmountStyle, appState.preferences.usageAmountStyle)
         }
         .defaultSize(width: 960, height: 700)
         .defaultLaunchBehavior(.suppressed)

@@ -14,4 +14,6 @@ enum QuotaUnavailableReason: String, Sendable, Equatable, Codable {
     case temporarilyUnavailable
     /// Limits come from the provider's own tool, and it isn't running now.
     case toolNotRunning
+    /// Antigravity is running with Host Bridge and quota needs its CLI.
+    case requiresAntigravityCLI
 }

@@ -15,8 +15,8 @@ struct ActivityRecord: Sendable, Equatable {
     var breakdown: TokenBreakdown? = nil
     /// How many model responses this record stands for. One for tools that
     /// record each response; a whole turn's count for tools that record
-    /// turns (Grok Build).
-    var requests: Int64 = 1
+    /// turns (Grok Build). Session totals may report tokens without a count.
+    var requests: Int64? = 1
     /// What the tool itself recorded this activity as costing, in USD, when
     /// it records that (Cline, Grok Build). Used instead of an estimate from
     /// the price table: it's the tool's own figure for the models it ran.
@@ -35,6 +35,7 @@ struct ActivityRecord: Sendable, Equatable {
 struct ActivitySummary: Sendable, Equatable {
     var tokens: Int64 = 0
     var requests: Int64 = 0
+    var isRequestCountKnown = true
     var latestModel: String?
     var latestModelAt: Date?
     /// Activity per model, most active first. Records without a model count
@@ -59,7 +60,9 @@ struct ActivitySummary: Sendable, Equatable {
             guard seen.insert(record.key).inserted else { continue }
             let tokens = max(0, record.tokens)
             self.tokens += tokens
-            requests += max(1, record.requests)
+            let requestCount = record.requests.map { max(1, $0) }
+            requests += requestCount ?? 0
+            isRequestCountKnown = isRequestCountKnown && requestCount != nil
             guard let model = record.model?.trimmingCharacters(in: .whitespacesAndNewlines), !model.isEmpty else {
                 unpricedTokens += tokens
                 continue
@@ -71,7 +74,8 @@ struct ActivitySummary: Sendable, Equatable {
             }
             var entry = byModel[model] ?? ModelActivity(modelID: model, totalTokens: 0, requests: 0)
             entry.totalTokens += tokens
-            entry.requests += max(1, record.requests)
+            entry.requests += requestCount ?? 0
+            entry.isRequestCountKnown = entry.isRequestCountKnown && requestCount != nil
             entry.inputTokens = Self.adding(record.inputTokens, to: entry.inputTokens)
             entry.outputTokens = Self.adding(record.outputTokens, to: entry.outputTokens)
             entry.lastUsedAt = Swift.max(entry.lastUsedAt ?? .distantPast, record.timestamp)

@@ -520,6 +520,8 @@ extension QuotaUnavailableReason {
     /// diagnosis in their logs.
     func message(for provider: ProviderID) -> String {
         switch self {
+        case .requiresAntigravityCLI:
+            String(localized: "To read limits for this Antigravity version, install Antigravity CLI if needed and sign in with agy in Terminal.")
         case .toolNotRunning where provider == .antigravity:
             String(localized: "Open Antigravity, or sign in with agy in Terminal, to update usage limits.")
         case .toolNotRunning where provider == .jetbrains:

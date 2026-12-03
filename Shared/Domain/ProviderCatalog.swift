@@ -17,6 +17,7 @@ enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, Comparab
     case qwen
     case cline
     case grok
+    case mistral
     case windsurf
     case jetbrains
     case deepseek
@@ -190,6 +191,14 @@ enum ProviderCatalog {
             summary: "Track Grok Build tokens, models, and cost.",
             availability: .available,
             logoAssetName: "GrokLogo",
+            symbolName: "terminal"
+        ),
+        ProviderDefinition(
+            id: .mistral,
+            displayName: "Mistral Vibe",
+            summary: "Track Vibe Code tokens, models, and estimated cost.",
+            availability: .available,
+            logoAssetName: "MistralLogo",
             symbolName: "terminal"
         ),
         ProviderDefinition(

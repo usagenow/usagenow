@@ -1,3 +1,14 @@
+## 1.2.0
+
+### Added
+
+- Mistral Vibe Code menyu satri va umumiy körinişda mahalliy seans tokenlari, modellari va taxminiy narxini körsatadi.
+
+### Fixed
+
+- Umumiy köriniş qolgan yoki işlatilgan foiz sozlamasiga amal qiladi va birinçi öqişdan oldin hisob holatini körsatadi.
+- Antigravity rasmiy CLI orqali öqilgan limitlarni belgilaydi va kerak bölsa, uni sozlaş böyiça yordam beradi.
+
 ## 1.1.2
 
 ### Tuzatişlar

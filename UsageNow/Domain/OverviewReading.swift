@@ -27,7 +27,7 @@ struct OverviewReading: Equatable {
             days = history.days.filter { $0.start >= start && $0.start <= today }
             guard !days.isEmpty else { return }
             metric = history.metric
-            requests = days.reduce(0) { $0 + $1.requests }
+            if days.allSatisfy(\.isRequestCountKnown) { requests = days.reduce(0) { $0 + $1.requests } }
             if history.metric == .tokens { tokens = days.reduce(0) { $0 + $1.tokens } }
             if days.contains(where: { $0.credits != nil }) { credits = days.reduce(0) { $0 + ($1.credits ?? 0) } }
             if days.contains(where: { $0.estimatedCost != nil }) {

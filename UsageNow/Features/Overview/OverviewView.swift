@@ -9,7 +9,8 @@ struct OverviewView: View {
     @State private var selectedProvider: ProviderID?
 
     private var states: [ProviderState] {
-        accountSets.displaying(store.states, enabled: store.enabledProviders).filter(\.isVisible)
+        accountSets.displaying(store.states, enabled: store.enabledProviders)
+            .filter { $0.snapshot?.status != .notInstalled }
     }
     private var filteredStates: [ProviderState] { states.filter { selectedProvider == nil || $0.provider == selectedProvider } }
 
@@ -55,9 +56,7 @@ struct OverviewView: View {
                             ContentUnavailableView("No accounts in this set", systemImage: "square.stack.3d.up")
                         }
                         ForEach(filteredStates.filter { selectedSource == nil || $0.id == selectedSource }) { state in
-                            if let snapshot = state.snapshot {
-                                OverviewAccountCard(state: state, snapshot: snapshot, period: period, now: context.date)
-                            }
+                            OverviewAccountCard(state: state, period: period, now: context.date)
                         }
                     }.padding(24)
                 }
@@ -88,83 +87,33 @@ struct OverviewView: View {
 
 private struct OverviewAccountCard: View {
     let state: ProviderState
-    let snapshot: ProviderSnapshot
     let period: OverviewPeriod
     let now: Date
-    private var reading: OverviewReading { OverviewReading(snapshot: snapshot, period: period, now: now) }
+
+    @Environment(\.usageAmountStyle) private var usageAmountStyle
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                ProviderLogoTile(provider: snapshot.provider)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: snapshot.displayName).font(.headline)
-                    if let plan = snapshot.planName { Text(verbatim: plan).font(.caption).foregroundStyle(.secondary) }
-                }
-                Spacer()
-                if snapshot.isStale(at: now) || state.failure != nil {
-                    Label("Stale data", systemImage: "clock").font(.caption).foregroundStyle(.orange)
-                }
-                Text(ResetTimeFormatter().updatedDescription(snapshot.dataDate, now: now))
-                    .font(.caption).foregroundStyle(.secondary)
+            header
+            if let retryAt = state.failure?.retryAt, retryAt > now {
+                StatusMessage(text: RateLimitMessage.until(retryAt))
+            } else if state.failure != nil {
+                StatusMessage(text: String(localized: "Couldn’t refresh \(state.displayName)"))
             }
-            if reading.hasActivity {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 26) { activityMetrics }
-                    VStack(alignment: .leading, spacing: 12) { activityMetrics }
+            if let snapshot = state.snapshot, snapshot.status == .available {
+                readings(for: snapshot)
+                if let reason = snapshot.quotaUnavailableReason {
+                    StatusMessage(text: reason.message(for: state.provider))
                 }
-                if let metric = reading.metric, !reading.days.isEmpty {
-                    Chart(reading.days) { day in
-                        BarMark(x: .value("Day", day.start, unit: .day), y: .value(metricName(metric), value(day, metric: metric)))
-                            .foregroundStyle(Color.accentColor.gradient).cornerRadius(3)
-                            .annotation(position: .overlay) { EmptyView() }
-                            .accessibilityLabel(Text(day.start.formatted(date: .abbreviated, time: .omitted)))
-                            .accessibilityValue(Text(value(day, metric: metric).formatted()))
-                    }
-                    .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
-                    .chartXAxis { AxisMarks(values: .automatic(desiredCount: 5)) }
-                    .frame(height: 110)
+            } else if let message = state.connectionIssueMessage {
+                StatusMessage(text: message)
+            } else if state.isRefreshing {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    StatusMessage(text: String(localized: "Checking usage…"))
                 }
-            } else {
-                Text("No local activity for this period").foregroundStyle(.secondary)
-            }
-            if !reading.models.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Models").font(.subheadline.weight(.semibold))
-                    ForEach(reading.models.prefix(10)) { model in
-                        HStack {
-                            Text(verbatim: model.displayName).lineLimit(1)
-                            Spacer()
-                            Text(verbatim: UsageFormatter.tokens(model.totalTokens)).monospacedDigit()
-                            Text("tokens").foregroundStyle(.secondary)
-                        }.font(.callout)
-                    }
-                }
-            }
-            if let balance = snapshot.balance {
-                Divider()
-                HStack(alignment: .top, spacing: 24) {
-                    if let value = balance.remaining { metric("Balance", UsageFormatter.money(value, currency: balance.currency)) }
-                    if let value = balance.spentToday { metric("Reported spend today", UsageFormatter.money(value, currency: balance.currency)) }
-                    if let value = balance.spentThisMonth { metric("Reported spend this month", UsageFormatter.money(value, currency: balance.currency)) }
-                }
-            }
-            let windows = snapshot.windows.asOf(now).filter { $0.usage != nil }
-            if !windows.isEmpty {
-                Divider()
-                ForEach(windows) { window in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(window.kind.title)
-                            if let scope = window.scope { Text(verbatim: scope).foregroundStyle(.secondary) }
-                            Spacer()
-                            if let usage = window.usage { Text(verbatim: UsageFormatter.remainingPercent(usage)); Text("left").foregroundStyle(.secondary) }
-                        }
-                        if let reset = window.resetsAt {
-                            Text(ResetTimeFormatter().resetDescription(for: reset, now: now)).foregroundStyle(.secondary).font(.caption)
-                        }
-                    }.font(.callout)
-                }
+            } else if state.failure == nil {
+                StatusMessage(text: String(localized: "Waiting for update"))
             }
         }
         .padding(20)
@@ -173,7 +122,95 @@ private struct OverviewAccountCard: View {
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(.quaternary))
     }
 
-    @ViewBuilder private var activityMetrics: some View {
+    private var header: some View {
+        HStack(spacing: 10) {
+            ProviderLogoTile(provider: state.provider)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: state.displayName).font(.headline)
+                if let plan = state.snapshot?.planName {
+                    Text(verbatim: plan).font(.caption).foregroundStyle(.secondary)
+                }
+                if let source = state.snapshot?.sourceLabel {
+                    Text(verbatim: source).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if let snapshot = state.snapshot, snapshot.status == .available {
+                if snapshot.isStale(at: now) || state.failure != nil {
+                    Label("Stale data", systemImage: "clock").font(.caption).foregroundStyle(.orange)
+                }
+                Text(ResetTimeFormatter().updatedDescription(snapshot.dataDate, now: now))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private func readings(for snapshot: ProviderSnapshot) -> some View {
+        let reading = OverviewReading(snapshot: snapshot, period: period, now: now)
+        if reading.hasActivity {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 26) { activityMetrics(reading) }
+                VStack(alignment: .leading, spacing: 12) { activityMetrics(reading) }
+            }
+            if let metric = reading.metric, !reading.days.isEmpty {
+                Chart(reading.days) { day in
+                    BarMark(x: .value("Day", day.start, unit: .day), y: .value(metricName(metric), value(day, metric: metric)))
+                        .foregroundStyle(Color.accentColor.gradient).cornerRadius(3)
+                        .annotation(position: .overlay) { EmptyView() }
+                        .accessibilityLabel(Text(day.start.formatted(date: .abbreviated, time: .omitted)))
+                        .accessibilityValue(Text(value(day, metric: metric).formatted()))
+                }
+                .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
+                .chartXAxis { AxisMarks(values: .automatic(desiredCount: 5)) }
+                .frame(height: 110)
+            }
+        } else {
+            Text("No local activity for this period").foregroundStyle(.secondary)
+        }
+        if !reading.models.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Models").font(.subheadline.weight(.semibold))
+                ForEach(reading.models.prefix(10)) { model in
+                    HStack {
+                        Text(verbatim: model.displayName).lineLimit(1)
+                        Spacer()
+                        Text(verbatim: UsageFormatter.tokens(model.totalTokens)).monospacedDigit()
+                        Text("tokens").foregroundStyle(.secondary)
+                    }.font(.callout)
+                }
+            }
+        }
+        if let balance = snapshot.balance {
+            Divider()
+            HStack(alignment: .top, spacing: 24) {
+                if let value = balance.remaining { metric("Balance", UsageFormatter.money(value, currency: balance.currency)) }
+                if let value = balance.spentToday { metric("Reported spend today", UsageFormatter.money(value, currency: balance.currency)) }
+                if let value = balance.spentThisMonth { metric("Reported spend this month", UsageFormatter.money(value, currency: balance.currency)) }
+            }
+        }
+        let windows = snapshot.windows.asOf(now).filter { $0.usage != nil }
+        if !windows.isEmpty {
+            Divider()
+            ForEach(windows) { window in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(window.kind.title)
+                        if let scope = window.scope { Text(verbatim: scope).foregroundStyle(.secondary) }
+                        Spacer()
+                        if let usage = window.usage {
+                            Text(verbatim: usageAmountStyle.percent(usage)).monospacedDigit()
+                            usageAmountStyle.unit.foregroundStyle(.secondary)
+                        }
+                    }
+                    if let reset = window.resetsAt {
+                        Text(ResetTimeFormatter().resetDescription(for: reset, now: now)).foregroundStyle(.secondary).font(.caption)
+                    }
+                }.font(.callout)
+            }
+        }
+    }
+
+    @ViewBuilder private func activityMetrics(_ reading: OverviewReading) -> some View {
         if let tokens = reading.tokens { metric("Tokens", UsageFormatter.tokens(tokens)) }
         if let requests = reading.requests { metric("Requests", UsageFormatter.count(requests)) }
         if let credits = reading.credits { metric("Credits", UsageFormatter.credits(credits)) }

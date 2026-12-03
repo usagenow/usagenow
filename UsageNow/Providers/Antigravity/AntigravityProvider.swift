@@ -34,20 +34,24 @@ struct AntigravityProvider: UsageProvider {
     func fetchSnapshot(trigger: RefreshTrigger) async throws -> ProviderSnapshot {
         let environment = discover()
         let date = now()
-        guard environment.isInstalled else { return .notInstalled(.antigravity, at: date) }
 
         let limits = await server.windows(trigger: trigger, now: now)
         let reachability = await server.reachability
+        if !environment.isInstalled, reachability == .notRunning || reachability == .unknown {
+            return .notInstalled(.antigravity, at: date)
+        }
         if reachability != .running, let executable = environment.executable {
             let report = await cli.windows(executable: executable, trigger: trigger, now: now)
             let cliAvailable = await cli.available
             if let report, cliAvailable || report.fetchedAt > (limits?.fetchedAt ?? .distantPast) {
                 let windows = report.value.asOf(date)
+                let reason = Self.reason(reachability: cliAvailable ? .running : reachability,
+                                         hasCurrentReading: windows.contains { $0.usage != nil })
                 // Do not attach a tier from the IDE: the CLI may be signed
                 // into a different account. The report has no plan field.
                 return ProviderSnapshot(provider: .antigravity, status: .available, windows: windows,
-                    quotaUnavailableReason: cliAvailable ? (windows.contains(where: { $0.usage != nil }) ? nil : .temporarilyUnavailable) : .toolNotRunning,
-                    updatedAt: date, limitsUpdatedAt: report.fetchedAt)
+                    quotaUnavailableReason: reason, updatedAt: date, limitsUpdatedAt: report.fetchedAt,
+                    sourceLabel: "Antigravity CLI")
             }
         }
         let windows = limits?.value.asOf(date) ?? []
@@ -68,6 +72,7 @@ struct AntigravityProvider: UsageProvider {
         switch reachability {
         case .running: hasCurrentReading ? nil : .temporarilyUnavailable
         case .unusableAnswer: .temporarilyUnavailable
+        case .requiresCLI: .requiresAntigravityCLI
         case .notRunning, .unknown: .toolNotRunning
         }
     }

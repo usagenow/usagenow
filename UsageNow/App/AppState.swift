@@ -189,6 +189,7 @@ final class AppState {
             QwenCodeProvider(),
             ClineProvider(),
             GrokBuildProvider(),
+            MistralProvider(),
             WindsurfProvider(),
             JetBrainsProvider(),
             APIKeyProvider.deepSeek(keys: apiKeys),

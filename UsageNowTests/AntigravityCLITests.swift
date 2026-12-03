@@ -50,24 +50,30 @@ struct AntigravityCLITests {
         #expect(await client.available == false)
     }
 
-    @Test func cliFallbackWorksWithoutIDEAndDoesNotCopyAnIDETier() async throws {
+    @Test(arguments: [false, true])
+    func cliFallbackWorksWithNoLegacyServer(hasHostBridge: Bool) async throws {
         let runner = CLIFixtureRunner()
         let environment = AntigravityEnvironment(home: URL(filePath: "/test"), homeExists: true, executable: URL(filePath: "/test/agy"))
+        let transport = RoutedTransport()
         let provider = AntigravityProvider(discover: { environment },
-            server: AntigravityLocalServer(discover: { [] }, transport: RoutedTransport()),
+            server: AntigravityLocalServer(discover: { .init(hasHostBridgeServer: hasHostBridge) }, transport: transport),
             cli: AntigravityCLI(run: { await runner.run($0, $1) }), now: { TestDates.noon })
         let snapshot = try await provider.fetchSnapshot(trigger: .automatic)
         #expect(snapshot.windows.count == 2)
         #expect(snapshot.quotaUnavailableReason == nil)
         #expect(snapshot.planName == nil)
+        #expect(snapshot.sourceLabel == "Antigravity CLI")
         #expect(snapshot.activity == .unknown)
+        #expect(await transport.requests.isEmpty)
     }
 
     @Test func answeringIDEKeepsPriorityAndNeverLaunchesCLI() async throws {
         let runner = CLIFixtureRunner()
         let environment = AntigravityEnvironment(home: URL(filePath: "/test"), homeExists: true, executable: URL(filePath: "/test/agy"))
         let provider = AntigravityProvider(discover: { environment },
-            server: AntigravityLocalServer(discover: { [.init(port: 52431, csrf: "fixture")] }, transport: RoutedTransport()),
+            server: AntigravityLocalServer(
+                discover: { .init(endpoints: [.init(port: 52431, csrf: "fixture")], hasHostBridgeServer: true) },
+                transport: RoutedTransport()),
             cli: AntigravityCLI(run: { await runner.run($0, $1) }), now: { TestDates.noon })
         let snapshot = try await provider.fetchSnapshot(trigger: .automatic)
         #expect(snapshot.windows.count == 4)

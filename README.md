@@ -2,7 +2,7 @@
 
 # UsageNow
 
-**AI coding usage tracker for macOS.** Monitor usage, limits, reset times, and activity across Codex, Claude Code, Gemini CLI, Antigravity, Kiro, Warp, OpenCode, Qoder, Qwen Code, Cline, Grok Build, and Windsurf — plus explicit connections for DeepSeek, Kimi, OpenRouter, Ollama Cloud, Cursor, GitHub Copilot, Perplexity, ElevenLabs, and Z.ai — from the menu bar.
+**AI coding usage tracker for macOS.** Monitor usage, limits, reset times, and activity across Codex, Claude Code, Gemini CLI, Antigravity, Kiro, Warp, OpenCode, Qoder, Qwen Code, Cline, Grok Build, Mistral Vibe, and Windsurf — plus explicit connections for DeepSeek, Kimi, OpenRouter, Ollama Cloud, Cursor, GitHub Copilot, Perplexity, ElevenLabs, and Z.ai — from the menu bar.
 
 *See what's left. Keep building.*
 
@@ -15,6 +15,10 @@ Download the disk image from [usagenow.com](https://usagenow.com) or the [releas
 A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cask.rb)), but not submitted yet: Homebrew accepts a new cask only once the upstream repository is 30 days old and has 30 forks, 30 watchers, or 75 stars.
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
+
+## New in 1.2.0
+
+Mistral Vibe Code shows local models, tokens, and estimated costs. Overview follows the selected remaining or used format and shows account status before the first reading. Antigravity can use the official CLI when the IDE's local quota source is unavailable.
 
 ## 1.1.2 widget hotfix
 
@@ -62,6 +66,7 @@ UsageNow reads what each tool already keeps on your Mac and the usage services y
 | Qwen Code | — | tokens, requests, models, cost, 30 days | `~/.qwen/projects` |
 | Cline | — | tokens, requests, models, the cost Cline records, 30 days | the editor extension's tasks; `~/.cline/data` |
 | Grok Build | — | tokens, model calls, models, the cost xAI reports, 30 days | `~/.grok/sessions` |
+| Mistral Vibe | — | tokens, models, estimated cost, 30 days by session start | `~/.vibe/logs/session` |
 | Windsurf | daily and weekly limits, or billing-cycle credits on older plans | — | Windsurf's cached plan in its local database, read-only |
 | JetBrains AI (0.9.0) | monthly AI Assistant quota, or total allowance when monthly counters are absent; reported refill only | — | experimental, local quota XML and bounded quota events from the same IDE's log; live subscription validation pending |
 | DeepSeek, Kimi, OpenRouter | balance and spending; OpenRouter's key limit | — | the official API, with your key |
@@ -188,13 +193,21 @@ Gemini CLI doesn’t record usage limits locally, and its quota service needs th
 
 Google no longer lets personal Google accounts sign in to Gemini CLI; it still works with a Gemini API key, Vertex AI, or Gemini Code Assist Standard and Enterprise.
 
+### Mistral Vibe
+
+Enable **Mistral Vibe** under Settings › Providers and run a Vibe Code CLI session. UsageNow reads token totals, cached tokens and the model saved with each session. The Overview and menu bar charts group cumulative totals by session start. Estimates use bundled API prices for known models. A session that used several models is attributed to the model saved with it.
+
+The reader supports current Vibe session projections and older session metadata. It looks in `~/.vibe/logs/session` by default and accepts absolute paths or `~/` paths from `VIBE_HOME` and `VIBE_SESSION_LOGGING__SAVE_DIR` in UsageNow’s environment. The integration is read-only and has no account connection.
+
+[Vibe CLI session logging](https://docs.mistral.ai/vibe/code/cli/configuration-reference) · [Mistral Vibe icon source](https://github.com/mistralai/mistral-vibe/blob/v3.2.0/distribution/zed/icons/mistral_vibe.svg)
+
 ### Antigravity
 
-The Antigravity app keeps its limits in memory and shows them in its `/usage` panel. While the app runs, it serves a language server on a loopback port and prints that port and a CSRF token in its own command line. UsageNow reads just those two arguments (via `ps`), finds the socket with `lsof`, and asks the server for the same quota summary (`RetrieveUserQuotaSummary` on `127.0.0.1`). Antigravity’s limits are shared by groups of models, so each appears as its own window, such as **5-hour · Gemini** or **Weekly · Claude and GPT**.
+Older versions of the Antigravity app expose a local language server with a CSRF token in its command line. UsageNow uses that server on `127.0.0.1` to read the quota summary. If the app uses Host Bridge, as reported with Antigravity 2.34.0, use the CLI report below. Antigravity’s limits are shared by groups of models, so each appears as its own window, such as **5-hour · Gemini** or **Weekly · Claude and GPT**.
 
 **UsageNow never reads the Google sign-in Antigravity saved or other processes’ memory.** This IDE path sends requests only to `127.0.0.1`. The loopback server uses a self-signed certificate, which UsageNow accepts for loopback addresses only.
 
-**0.9.0:** when the IDE cannot answer, UsageNow can use the official `agy -p /usage --output-format json` report. It checks the CLI version first (1.x, at least 1.1.11), accepts only a successful built-in `usage` command with zero agent turns, and caches reports for at least five minutes. This path was checked with CLI 1.2.2. Sign in through `agy` yourself; authentication remains entirely the CLI's responsibility. The IDE and CLI can be signed into different accounts: an answering IDE keeps priority, and its plan label is never attached to the CLI's report.
+Install Antigravity CLI and sign in using `agy` in Terminal. When the desktop app cannot supply limits, UsageNow can use the official `agy -p /usage --output-format json` report. It checks the CLI version first (1.x, at least 1.1.11), accepts only a successful built-in `usage` command with zero agent turns, and caches reports for at least five minutes. In the menu bar window, the **Antigravity CLI** label identifies reports from the account signed in through the CLI. Sign in to the same account in both tools if you want to compare readings.
 
 If neither source answers, last known limits stay for a day, marked stale. There’s no token or model activity for Antigravity, because it stores conversations in an undocumented binary format and UsageNow doesn’t guess at numbers. UsageNow does not call Google's private quota service directly or extract the CLI's in-memory CSRF token.
 
