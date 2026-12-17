@@ -17,7 +17,7 @@ if [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ] && [ -n "${EXPANDED_CODE_SIGN_IDENTI
     cli_entitlements="$cli_work/entitlements.plist"
     /usr/libexec/PlistBuddy -c Clear "$cli_entitlements" >/dev/null 2>&1 || true
     /usr/libexec/PlistBuddy -c 'Add :com.apple.security.application-groups array' "$cli_entitlements"
-    /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups:0 string $USAGENOW_APP_GROUP" "$cli_entitlements"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups:0 string ${USAGENOW_APP_GROUP}${USAGENOW_BUILD_SUFFIX:-}" "$cli_entitlements"
     /usr/bin/codesign --force --timestamp --options runtime --identifier "$PRODUCT_BUNDLE_IDENTIFIER.cli" \
         --entitlements "$cli_entitlements" --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$cli_output"
 fi

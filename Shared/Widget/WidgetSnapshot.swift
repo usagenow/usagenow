@@ -98,6 +98,14 @@ struct WidgetSnapshot: Codable, Sendable, Equatable {
         copy.state = .providers(providers.map { provider in
             var provider = provider
             provider.windows = provider.windows.asOf(date)
+            let calendar = Calendar.current
+            let activityDay = provider.activityDay ?? calendar.startOfDay(for: generatedAt)
+            if calendar.startOfDay(for: date) != activityDay {
+                provider.tokensToday = nil
+                provider.requestsToday = nil
+                provider.creditsToday = nil
+                provider.recentDays = nil
+            }
             return provider
         })
         return copy
@@ -138,6 +146,8 @@ struct WidgetProviderSnapshot: Codable, Sendable, Equatable, Identifiable {
     var modelName: String?
     /// Quota windows as reported — possibly none.
     var windows: [UsageWindow]
+    /// Local calendar day the activity belongs to, independent of the age of quotas.
+    var activityDay: Date? = nil
     /// Local activity totals for today.
     var tokensToday: Int64?
     var requestsToday: Int64?
@@ -229,7 +239,7 @@ extension WidgetSnapshot.State {
 
 extension WidgetProviderSnapshot {
     private enum CodingKeys: String, CodingKey {
-        case provider, selectionID, accountName, planName, modelName, windows, tokensToday, requestsToday, creditsToday, quotaUnavailableReason, recentDays, updatedAt, totals
+        case provider, selectionID, accountName, planName, modelName, windows, activityDay, tokensToday, requestsToday, creditsToday, quotaUnavailableReason, recentDays, updatedAt, totals
     }
 
     /// An unknown provider fails, so the list can skip it; an unknown window
@@ -242,6 +252,7 @@ extension WidgetProviderSnapshot {
         planName = try container.decodeIfPresent(String.self, forKey: .planName)
         modelName = try container.decodeIfPresent(String.self, forKey: .modelName)
         windows = (try container.decodeIfPresent([Skippable<UsageWindow>].self, forKey: .windows) ?? []).compactMap(\.value)
+        activityDay = try container.decodeIfPresent(Date.self, forKey: .activityDay)
         tokensToday = try container.decodeIfPresent(Int64.self, forKey: .tokensToday)
         requestsToday = try container.decodeIfPresent(Int64.self, forKey: .requestsToday)
         creditsToday = try container.decodeIfPresent(Decimal.self, forKey: .creditsToday)

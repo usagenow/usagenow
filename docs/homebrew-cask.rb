@@ -12,8 +12,8 @@
 # --cask --online --strict, and an install/uninstall cycle all passed.
 
 cask "usagenow" do
-  version "1.2.0"
-  sha256 "032ba82a826ff185ef5fed9aca5d0bd1937bf7a3a7194609a3d77904d57824b7"
+  version "1.3.0"
+  sha256 "9f9258b5d3d04b1d9347326dd852711b574614e91d92add533927973f6dee55b"
 
   url "https://github.com/usagenow/usagenow/releases/download/v#{version}/UsageNow-#{version}.dmg"
   name "UsageNow"

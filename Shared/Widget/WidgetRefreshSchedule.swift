@@ -18,6 +18,11 @@ enum WidgetRefreshSchedule {
         let horizon = date.addingTimeInterval(24 * 60 * 60)
         var dates: Set<Date> = [date]
         if let snapshot {
+            if snapshot.providers.contains(where: {
+                $0.tokensToday != nil || $0.requestsToday != nil || $0.creditsToday != nil || $0.recentDays != nil
+            }), let midnight = Calendar.current.dateInterval(of: .day, for: date)?.end {
+                dates.insert(midnight)
+            }
             let readings = [snapshot.generatedAt] + snapshot.providers.compactMap(\.updatedAt)
             let staleDates = readings.map { $0.addingTimeInterval(WidgetSnapshot.staleThreshold + 1) }
             let resetDates = snapshot.providers.flatMap { $0.windows.compactMap(\.resetsAt) }

@@ -184,7 +184,38 @@ enum AntigravityProcessScan {
     }
 
     private static func runPS() -> String {
-        Subprocess.output(executable: "/bin/ps", arguments: ["-ax", "-o", "pid=,command="])
+        let uid = getuid()
+        let metadata = Subprocess.output(executable: "/bin/ps", arguments: ["-ww", "-U", String(uid), "-o", "uid=,pid=,ucomm="])
+        return candidateCommands(metadata: metadata, uid: uid, executable: executablePath) { pid in
+            Subprocess.output(executable: "/bin/ps", arguments: ["-ww", "-p", String(pid), "-o", "pid=,command="])
+        }
+    }
+
+    private static func executablePath(_ pid: Int32) -> String? {
+        var path = [UInt8](repeating: 0, count: 4096)
+        let count = path.withUnsafeMutableBytes {
+            proc_pidpath(pid, $0.baseAddress, UInt32($0.count))
+        }
+        guard count > 0 else { return nil }
+        return String(decoding: path.prefix(while: { $0 != 0 }), as: UTF8.self)
+    }
+
+    /// Only inspect arguments for our user's language servers in a known IDE location.
+    static func candidateCommands(metadata: String, uid: uid_t, executable: (Int32) -> String?,
+                                  arguments: (Int32) -> String) -> String {
+        metadata.split(whereSeparator: \.isNewline).compactMap { line -> String? in
+            let fields = line.split(maxSplits: 2, whereSeparator: \.isWhitespace)
+            guard fields.count == 3, uid_t(fields[0]) == uid, let pid = Int32(fields[1]), pid > 0 else { return nil }
+            // ps can truncate the executable name. Resolve the full path for
+            // candidate PIDs only, before requesting any command arguments.
+            guard fields[2].trimmingCharacters(in: .whitespaces).hasPrefix("language_server"),
+                  let path = executable(pid)?.lowercased() else { return nil }
+            let locations = ["/antigravity.app/contents/", "/antigravity ide.app/contents/",
+                             "/.antigravity-ide/", "/.antigravity/", "/antigravity-ide.app/contents/"]
+            guard path.hasPrefix("/"), locations.contains(where: { path.contains($0) }),
+                  URL(fileURLWithPath: path).lastPathComponent.hasPrefix("language_server") else { return nil }
+            return arguments(pid)
+        }.joined(separator: "\n")
     }
 
     private static func listeningPorts(pid: Int32) -> [Int] {
@@ -245,6 +276,8 @@ struct LoopbackTransport: HTTPTransport {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 3
         configuration.connectionProxyDictionary = [:]
+        configuration.urlCredentialStorage = nil
+        configuration.httpShouldSetCookies = false
         session = URLSession(configuration: configuration, delegate: LoopbackTrust(), delegateQueue: nil)
     }
 
@@ -253,12 +286,16 @@ struct LoopbackTransport: HTTPTransport {
             throw URLError(.badURL)
         }
         let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        guard let http = response as? HTTPURLResponse, http.url == request.url else { throw URLError(.badServerResponse) }
         return (data, http)
     }
 }
 
-private final class LoopbackTrust: NSObject, URLSessionDelegate, Sendable {
+private final class LoopbackTrust: NSObject, URLSessionTaskDelegate, Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? { nil }
+
     static let loopbackHosts: Set<String> = ["127.0.0.1", "::1", "localhost"]
 
     func urlSession(

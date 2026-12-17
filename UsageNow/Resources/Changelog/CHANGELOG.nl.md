@@ -1,5 +1,19 @@
 # Wijzigingen
 
+## 1.3.0
+
+### Added
+
+- Kies per pictogram uit zes weergaven, waaronder beide limieten en de tijd tot de reset.
+- Het overzicht vergelijkt weken en toont het daggemiddelde, de drukste dag, het meest gebruikte model en een kalender van 30 dagen.
+- De privacymodus verbergt account- en groepsnamen, abonnementen en uitgaven en pauzeert meldingen. Er zijn vijf acties in Opdrachten.
+- OpenAI API en Anthropic API tonen de gemelde organisatiekosten in USD apart van lokale schattingen.
+
+### Fixed
+
+- De menubalk, widget en het overzicht tonen na een reset dezelfde limieten. De widget behoudt de laatste waarden terwijl accounts laden.
+- Claude Code herkent vernieuwde aanmeldingen. Activiteit rond middernacht telt maar één keer mee en diagnostische rapporten bevatten geen bestandspaden.
+
 ## 1.2.0
 
 ### Added

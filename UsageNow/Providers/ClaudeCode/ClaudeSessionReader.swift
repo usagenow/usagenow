@@ -47,6 +47,7 @@ struct ClaudeSessionReader: Sendable {
                 Log.provider.debug("Skipped an unreadable Claude Code session file")
             }
         }
+        records = ActivityRecord.canonical(records)
         return Result(
             activity: ActivitySummary(records: records, since: period.today),
             history: ActivityHistory(records: records, period: period),

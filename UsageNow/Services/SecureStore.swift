@@ -3,11 +3,16 @@ import Security
 
 /// Storage for small secrets, such as tokens real providers may need later.
 ///
-/// Secrets never go to UserDefaults. Nothing uses this yet.
+/// Secrets never go to UserDefaults.
 protocol SecureStore: Sendable {
     func data(for key: String) throws -> Data?
+    func contains(_ key: String) throws -> Bool
     func setData(_ data: Data, for key: String) throws
     func removeData(for key: String) throws
+}
+
+extension SecureStore {
+    func contains(_ key: String) throws -> Bool { try data(for: key) != nil }
 }
 
 /// `SecureStore` backed by generic-password items in the user's login keychain.
@@ -20,6 +25,18 @@ struct KeychainStore: SecureStore {
 
     init(service: String = "com.usagenow.UsageNow") {
         self.service = service
+    }
+
+    /// Settings checks existence only. No password bytes are requested.
+    func contains(_ key: String) throws -> Bool {
+        var query = baseQuery(for: key)
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        let status = SecItemCopyMatching(query as CFDictionary, nil)
+        switch status {
+        case errSecSuccess: return true
+        case errSecItemNotFound: return false
+        default: throw KeychainError.unexpectedStatus(status)
+        }
     }
 
     func data(for key: String) throws -> Data? {

@@ -38,7 +38,7 @@ struct MenuBarProviderSettingsView: View {
             .pickerStyle(.segmented)
         } footer: {
             if preferences.menuBarItems.layout == .providers {
-                Text("Choose up to four accounts. Each icon shows its most critical limit.")
+                Text("Choose up to four accounts and what each icon shows. Automatic follows the most critical limit.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -51,6 +51,17 @@ struct MenuBarProviderSettingsView: View {
                         Text(verbatim: title(source)).lineLimit(2)
                             .foregroundStyle(choices.contains(source) ? .primary : .secondary)
                         Spacer(minLength: 4)
+                        Picker("Display", selection: Binding(
+                            get: { preferences.menuBarItems.mode(for: source) },
+                            set: { preferences.menuBarItems.setMode($0, for: source) }
+                        )) {
+                            ForEach(ProviderIconMode.allCases, id: \.self) { mode in
+                                Text(mode.title).tag(mode)
+                            }
+                        }
+                        .labelsHidden().fixedSize().controlSize(.small)
+                        .disabled(source.provider.isOrganizationCostReport)
+                        .accessibilityLabel(Text(verbatim: title(source)))
                         Button { preferences.menuBarItems.move(source, by: -1) } label: { Image(systemName: "arrow.up") }
                             .disabled(preferences.menuBarItems.sources.first == source)
                             .help("Move Up").accessibilityLabel(Text("Move Up"))

@@ -42,9 +42,18 @@ struct MistralProvider: UsageProvider {
         }
 
         let period = ActivityPeriod(now: date, calendar: calendar)
-        let readings = await reader.readings(in: sessionRoot, since: period.start, through: date)
+        let scan = await reader.readings(in: sessionRoot, since: period.start, through: date)
+        guard scan.skipped == 0 || scan.readable > 0 else { return .unavailable(id, at: date) }
+        let readings = scan.readings
         let records = readings.map(\.record)
         let today = ActivitySummary(records: records, since: period.today)
+        var history = hasSessions ? ActivityHistory(records: records, period: period) : nil
+        if scan.skipped > 0, var partial = history {
+            partial.isCostComplete = false
+            // We cannot assign unreadable metadata to a particular day.
+            for i in partial.days.indices { partial.days[i].isCostComplete = false }
+            history = partial
+        }
         return ProviderSnapshot(
             provider: id,
             status: .available,
@@ -53,8 +62,8 @@ struct MistralProvider: UsageProvider {
                 tokensToday: hasSessions ? today.tokens : nil,
                 requestsToday: hasSessions && today.isRequestCountKnown && today.requests > 0 ? today.requests : nil,
                 estimatedCostToday: today.estimatedCost,
-                isCostComplete: today.isCostComplete,
-                history: hasSessions ? ActivityHistory(records: records, period: period) : nil
+                isCostComplete: today.isCostComplete && scan.skipped == 0,
+                history: history
             ),
             modelActivity: today.models,
             updatedAt: date

@@ -4,6 +4,19 @@ import Testing
 
 @MainActor
 struct MenuBarClockTests {
+    @Test func freshReadingBetweenTicksAppearsImmediatelyInBothLayouts() {
+        let received = Date.now
+        let clock = MenuBarClock(now: received.addingTimeInterval(-5))
+        let snapshot = Fixtures.snapshot(.codex, fiveHour: 22, weekly: 4, at: received)
+        let state = ProviderState(provider: .codex, snapshot: snapshot)
+        let displayDate = clock.displayDate
+        let individual = ProviderMenuBarReading(state: state, at: displayDate)
+        let combined = MenuBarDisplayMode.codexPercentage.usage(in: [snapshot], at: displayDate)
+        #expect(individual.usage?.remainingDisplayValue == 78)
+        #expect(combined == individual.usage)
+        #expect(!individual.isStale)
+    }
+
     @Test func inactiveClockDoesNotRunAndRepeatedActivationDoesNotRestartIt() {
         let clock = MenuBarClock(now: .distantPast)
         #expect(!clock.isRunning)

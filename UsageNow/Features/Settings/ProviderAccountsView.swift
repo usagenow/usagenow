@@ -7,9 +7,8 @@ struct ProviderAccountsView: View {
     let definition: ProviderDefinition
     let kind: ProviderAccount.Kind
     let accounts: [ProviderAccount]
-    /// Whether an added account has a key; read again after `keyRevision` changes.
+    /// Whether the connection is saved in Keychain.
     let hasKey: (ProviderAccount) -> Bool
-    let keyRevision: Int
     let onAdd: () -> Void
     let onReplaceKey: (ProviderAccount) -> Void
     let onRename: (ProviderAccount) -> Void
@@ -76,7 +75,6 @@ struct ProviderAccountsView: View {
         case .folder:
             return account.folder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? ""
         case .apiKey:
-            _ = keyRevision
             return String(localized: definition.apiKey?.statusTitle(saved: hasKey(account)) ?? "Not connected")
         }
     }
@@ -89,7 +87,7 @@ struct AddAccountSheet: View {
     /// Names already used for this provider, so two rows can't look alike.
     let existingNames: [String]
     /// Saves the account, with its key for an API account.
-    let save: (ProviderAccount, String?) throws -> Void
+    let save: (ProviderAccount, String?) async throws -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -225,18 +223,19 @@ struct AddAccountSheet: View {
             let credential = key
             checkTask = Task { @MainActor in
                 defer { checkTask = nil }
-                if await verification.checkAndSave(credential, for: definition.id, save: { try save(account, $0) }) {
+                if await verification.checkAndSave(credential, for: definition.id, save: { try await save(account, $0) }) {
                     key = ""
                     dismiss()
                 }
             }
             return
         }
-        do {
-            try save(account, nil)
-            dismiss()
-        } catch {
-            failed = true
+        checkTask = Task { @MainActor in
+            defer { checkTask = nil }
+            do {
+                try await save(account, nil)
+                dismiss()
+            } catch { failed = true }
         }
     }
 
@@ -251,7 +250,13 @@ struct APIKeyNotes: View {
         VStack(alignment: .leading, spacing: 6) {
             if let connection = definition.apiKey {
                 Text("UsageNow sends this credential only to \(connection.host) to read usage. It is stored in Keychain on this Mac and deleted when you turn \(definition.displayName) off.")
-                if connection.authentication.isSession {
+                if definition.id == .openAIAPI {
+                    Text("Requires an OpenAI Admin key. It has broad permissions. UsageNow only reads organization costs.")
+                        .foregroundStyle(.orange)
+                } else if definition.id == .anthropicAPI {
+                    Text("Use an organization key with read:analytics or an Admin key. UsageNow only reads API costs.")
+                        .foregroundStyle(.orange)
+                } else if connection.authentication.isSession {
                     Text("A session cookie grants access to your web account. UsageNow never imports existing browser profiles or renews the session. Sign in again when it expires.")
                         .foregroundStyle(.orange)
                 } else if connection.authentication == .githubToken {

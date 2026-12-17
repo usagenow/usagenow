@@ -30,6 +30,10 @@ enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, Comparab
     case elevenlabs
     case zai
     case minimax
+    case openAIAPI
+    case anthropicAPI
+
+    var isOrganizationCostReport: Bool { self == .openAIAPI || self == .anthropicAPI }
 
     var id: String { rawValue }
 
@@ -83,6 +87,7 @@ struct APIKeyConnection: Sendable, Equatable {
     enum Authentication: Sendable, Equatable {
         case bearer
         case elevenLabs
+        case anthropicAdmin
         case githubToken
         case cursorSession
         case perplexitySession
@@ -300,6 +305,20 @@ enum ProviderCatalog {
             summary: "Track MiniMax M Plan limits.", availability: .available,
             logoAssetName: "MiniMaxLogo", symbolName: "m.square",
             apiKey: APIKeyConnection(host: "www.minimax.io", keysPage: URL(string: "https://platform.minimax.io/console/plan")!)
+        ),
+        ProviderDefinition(
+            id: .openAIAPI, displayName: "OpenAI API",
+            summary: "Track organization API costs in USD.", availability: .available,
+            logoAssetName: "OpenAILogo", symbolName: "chart.bar",
+            apiKey: APIKeyConnection(host: "api.openai.com",
+                keysPage: URL(string: "https://platform.openai.com/settings/organization/admin-keys")!)
+        ),
+        ProviderDefinition(
+            id: .anthropicAPI, displayName: "Anthropic API",
+            summary: "Track organization API costs in USD.", availability: .available,
+            logoAssetName: "ClaudeLogo", symbolName: "chart.bar",
+            apiKey: APIKeyConnection(host: "api.anthropic.com",
+                keysPage: URL(string: "https://platform.claude.com/settings/admin-keys")!, authentication: .anthropicAdmin)
         ),
     ]
 

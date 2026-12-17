@@ -39,7 +39,7 @@ struct SettingsView: View {
         return max(480, (items.reduce(0, +) + 80).rounded(.up))
     }
 
-    let preferences: AppPreferences
+    @Bindable var preferences: AppPreferences
     let providerPreferences: ProviderPreferences
     let analyticsPreferences: AnalyticsPreferences
     let launchAtLogin: LaunchAtLogin
@@ -50,10 +50,9 @@ struct SettingsView: View {
     var hotKey: GlobalHotKey = .shared
     /// Asks an experimental limits source to try again, keychain included.
     let retryLimits: (ProviderID) -> Void
-    /// Whether a provider's first account (`nil`) or an added one has a key.
-    var hasAPIKey: (ProviderID, String?) -> Bool = { _, _ in false }
-    var setAPIKey: (String?, ProviderID, String?) throws -> Void = { _, _, _ in }
-    var removeAccount: (ProviderAccount) -> Void = { _ in }
+    var connections: ProviderConnections?
+    var setAPIKey: (String?, ProviderID, String?) async throws -> Void = { _, _, _ in }
+    var removeAccount: (ProviderAccount) async throws -> Void = { _ in }
     @Bindable var navigation: SettingsNavigation
 
     var body: some View {
@@ -69,31 +68,58 @@ struct SettingsView: View {
                 )
             }
             Tab("Providers", systemImage: "circle.hexagongrid", value: SettingsTab.providers) {
-                ProvidersSettingsView(
-                    preferences: providerPreferences,
-                    accountSets: accountSets,
-                    accountStates: store.states,
-                    hasAPIKey: hasAPIKey,
-                    setAPIKey: setAPIKey,
-                    removeAccount: removeAccount
-                )
+                sensitiveSettings {
+                    ProvidersSettingsView(
+                        preferences: providerPreferences,
+                        accountSets: accountSets,
+                        accountStates: store.states,
+                        connections: connections,
+                        setAPIKey: setAPIKey,
+                        removeAccount: removeAccount
+                    )
+                }
             }
             Tab("Menu Bar", systemImage: "menubar.rectangle", value: SettingsTab.menuBar) {
-                MenuBarSettingsView(preferences: preferences, providerPreferences: providerPreferences,
-                    store: store, accountSets: accountSets, hotKey: hotKey)
+                sensitiveSettings {
+                    MenuBarSettingsView(preferences: preferences, providerPreferences: providerPreferences,
+                        store: store, accountSets: accountSets, hotKey: hotKey)
+                }
             }
             Tab("Notifications", systemImage: "bell", value: SettingsTab.notifications) {
-                NotificationsSettingsView(preferences: preferences, notifier: limitNotifier, enabledProviders: providerPreferences.enabledProviders,
-                    accountStates: store.states.filter { store.enabledProviders.contains($0.provider) })
+                sensitiveSettings {
+                    NotificationsSettingsView(preferences: preferences, notifier: limitNotifier, enabledProviders: providerPreferences.enabledProviders,
+                        accountStates: store.states.filter { store.enabledProviders.contains($0.provider) })
+                }
             }
             Tab("Privacy", systemImage: "hand.raised", value: SettingsTab.privacy) {
-                PrivacySettingsView(analyticsPreferences: analyticsPreferences)
+                PrivacySettingsView(analyticsPreferences: analyticsPreferences, privacyMode: $preferences.privacyMode)
             }
             Tab("About", systemImage: "info.circle", value: SettingsTab.about) {
                 AboutSettingsView(makeReport: makeReport)
             }
         }
         .frame(width: Self.width)
+        .task(id: connectedSources) { await connections?.refresh(connectedSources) }
+    }
+
+    @ViewBuilder private func sensitiveSettings<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if preferences.privacyMode {
+            ContentUnavailableView {
+                Label("Privacy Mode", systemImage: "eye.slash")
+            } actions: {
+                Button("Turn off Privacy Mode") { preferences.privacyMode = false }
+            }
+            .frame(minHeight: 280)
+        } else {
+            content()
+        }
+    }
+
+    private var connectedSources: Set<SourceKey> {
+        let providers = providerPreferences.enabledProviders.filter { ProviderCatalog.definition(for: $0).apiKey != nil }
+        return Set(providers.map { SourceKey(provider: $0) } + providerPreferences.accounts
+            .filter { providers.contains($0.provider) }
+            .map { SourceKey(provider: $0.provider, account: $0.id) })
     }
 
     private func makeReport() -> String {
@@ -101,7 +127,7 @@ struct SettingsView: View {
             states: store.states,
             order: providerPreferences.order,
             enabled: providerPreferences.enabledProviders,
-            hasAPIKey: { hasAPIKey($0, nil) },
+            hasAPIKey: { connections?.saved.contains(SourceKey(provider: $0)) == true },
             settings: DiagnosticReport.Settings(
                 appearance: preferences.appearance.rawValue,
                 usageAmountStyle: preferences.usageAmountStyle.rawValue,
@@ -419,9 +445,16 @@ struct NotificationsSettingsView: View {
 
 struct PrivacySettingsView: View {
     @Bindable var analyticsPreferences: AnalyticsPreferences
+    @Binding var privacyMode: Bool
 
     var body: some View {
         Form {
+            Section {
+                Toggle(isOn: $privacyMode) {
+                    Text("Privacy Mode")
+                    Text("Hide account and set names, plans and spending. Pause notifications.")
+                }
+            }
             Section {
                 Toggle(isOn: $analyticsPreferences.isSharingEnabled) {
                     Text("Share anonymous usage analytics")
@@ -492,6 +525,16 @@ struct AboutSettingsView: View {
                 Link(destination: AppInfo.x) { Text(verbatim: "@UsageNow") }
             }
             .font(.callout)
+
+            Link(destination: AppInfo.donationURL) {
+                Label {
+                    Text("Donate via PayPal")
+                } icon: {
+                    Image(systemName: "heart.fill")
+                        .foregroundStyle(.pink)
+                }
+            }
+            .buttonStyle(.bordered)
 
             HStack(spacing: 10) {
                 Button("What’s New…") { isShowingChangelog = true }

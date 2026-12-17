@@ -79,6 +79,8 @@ struct MistralProviderTests {
 
         let snapshot = try await provider.fetchSnapshot(trigger: .automatic)
         #expect(snapshot.activity.tokensToday == 180)
+        #expect(!snapshot.activity.isCostComplete)
+        #expect(snapshot.activity.history?.isCostComplete == false)
         #expect(snapshot.status == .available)
     }
 

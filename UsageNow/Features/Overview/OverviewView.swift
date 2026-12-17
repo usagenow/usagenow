@@ -4,6 +4,7 @@ import SwiftUI
 struct OverviewView: View {
     let store: UsageStore
     let accountSets: AccountSets
+    var privacyMode = false
     @State private var period: OverviewPeriod = .week
     @State private var selectedSource: SourceKey?
     @State private var selectedProvider: ProviderID?
@@ -11,6 +12,7 @@ struct OverviewView: View {
     private var states: [ProviderState] {
         accountSets.displaying(store.states, enabled: store.enabledProviders)
             .filter { $0.snapshot?.status != .notInstalled }
+            .map { $0.presented(privacyMode: privacyMode, among: store.states) }
     }
     private var filteredStates: [ProviderState] { states.filter { selectedProvider == nil || $0.provider == selectedProvider } }
 
@@ -64,7 +66,7 @@ struct OverviewView: View {
             .background(Color(nsColor: .windowBackgroundColor))
         }
         .toolbar {
-            ToolbarItem { AccountSetsPicker(sets: accountSets).frame(maxWidth: 180) }
+            ToolbarItem { AccountSetsPicker(sets: accountSets, privacyMode: privacyMode).frame(maxWidth: 180) }
             ToolbarItem {
                 Picker("Period", selection: $period) {
                     ForEach(OverviewPeriod.allCases) { Text($0.title).tag($0) }
@@ -91,6 +93,7 @@ private struct OverviewAccountCard: View {
     let now: Date
 
     @Environment(\.usageAmountStyle) private var usageAmountStyle
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -139,15 +142,27 @@ private struct OverviewAccountCard: View {
                 if snapshot.isStale(at: now) || state.failure != nil {
                     Label("Stale data", systemImage: "clock").font(.caption).foregroundStyle(.orange)
                 }
-                Text(ResetTimeFormatter().updatedDescription(snapshot.dataDate, now: now))
-                    .font(.caption).foregroundStyle(.secondary)
+                Group {
+                    if now.timeIntervalSince(snapshot.dataDate) < 60 {
+                        Text("Updated just now")
+                    } else {
+                        WidgetUpdatedLabel(updatedAt: snapshot.dataDate, now: now)
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary)
             }
         }
     }
 
     @ViewBuilder private func readings(for snapshot: ProviderSnapshot) -> some View {
         let reading = OverviewReading(snapshot: snapshot, period: period, now: now)
-        if reading.hasActivity {
+        if let costs = snapshot.reportedCosts {
+            if let total = costs.total(period: period, at: now) {
+                metric("Reported API costs · UTC", ReportedCosts.formattedUSD(total, locale: locale))
+            } else {
+                Text("No costs reported for this period").foregroundStyle(.secondary)
+            }
+        } else if reading.hasActivity {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 26) { activityMetrics(reading) }
                 VStack(alignment: .leading, spacing: 12) { activityMetrics(reading) }
@@ -164,8 +179,14 @@ private struct OverviewAccountCard: View {
                 .chartXAxis { AxisMarks(values: .automatic(desiredCount: 5)) }
                 .frame(height: 110)
             }
-        } else {
+        } else if state.isMasked {
+            Label("Privacy Mode", systemImage: "eye.slash").foregroundStyle(.secondary)
+        } else if snapshot.quotaUnavailableReason != .permissionDenied {
             Text("No local activity for this period").foregroundStyle(.secondary)
+        }
+        if let history = snapshot.activity.history, history.hasActivity {
+            OverviewInsightsView(insights: OverviewInsights(history: history, reading: reading, period: period, now: now),
+                                 period: period)
         }
         if !reading.models.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
@@ -174,13 +195,13 @@ private struct OverviewAccountCard: View {
                     HStack {
                         Text(verbatim: model.displayName).lineLimit(1)
                         Spacer()
-                        Text(verbatim: UsageFormatter.tokens(model.totalTokens)).monospacedDigit()
+                        Text(verbatim: UsageFormatter.tokens(model.totalTokens, locale: locale)).monospacedDigit()
                         Text("tokens").foregroundStyle(.secondary)
                     }.font(.callout)
                 }
             }
         }
-        if let balance = snapshot.balance {
+        if snapshot.reportedCosts == nil, let balance = snapshot.balance {
             Divider()
             HStack(alignment: .top, spacing: 24) {
                 if let value = balance.remaining { metric("Balance", UsageFormatter.money(value, currency: balance.currency)) }
@@ -194,7 +215,7 @@ private struct OverviewAccountCard: View {
             ForEach(windows) { window in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        Text(window.kind.title)
+                        Text(window.kind.titleKey)
                         if let scope = window.scope { Text(verbatim: scope).foregroundStyle(.secondary) }
                         Spacer()
                         if let usage = window.usage {
@@ -203,7 +224,7 @@ private struct OverviewAccountCard: View {
                         }
                     }
                     if let reset = window.resetsAt {
-                        Text(ResetTimeFormatter().resetDescription(for: reset, now: now)).foregroundStyle(.secondary).font(.caption)
+                        WidgetResetLabel(resetsAt: reset, now: now).foregroundStyle(.secondary).font(.caption)
                     }
                 }.font(.callout)
             }
@@ -211,11 +232,11 @@ private struct OverviewAccountCard: View {
     }
 
     @ViewBuilder private func activityMetrics(_ reading: OverviewReading) -> some View {
-        if let tokens = reading.tokens { metric("Tokens", UsageFormatter.tokens(tokens)) }
-        if let requests = reading.requests { metric("Requests", UsageFormatter.count(requests)) }
-        if let credits = reading.credits { metric("Credits", UsageFormatter.credits(credits)) }
+        if let tokens = reading.tokens { metric("Tokens", UsageFormatter.tokens(tokens, locale: locale)) }
+        if let requests = reading.requests { metric("Requests", UsageFormatter.count(requests, locale: locale)) }
+        if let credits = reading.credits { metric("Credits", UsageFormatter.credits(credits, locale: locale)) }
         if let cost = reading.estimatedCost {
-            metric("API price estimate", (reading.isCostComplete ? "" : "≥ ") + UsageFormatter.money(cost))
+            metric("API price estimate", (reading.isCostComplete ? "" : "≥ ") + UsageFormatter.money(cost, locale: locale))
         }
     }
 

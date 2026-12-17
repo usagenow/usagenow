@@ -66,6 +66,24 @@ final class LimitNotifier {
         }
     }
 
+    /// Preserve thresholds already announced and reschedule future resets on resume.
+    func pauseForPrivacy() {
+        isEnabled = false
+        delivery.cancelAll()
+        for key in memory.keys { memory[key]?.isResetScheduled = false }
+        save()
+    }
+
+    /// A replacement credential keeps its SourceKey but changes its identity.
+    func forget(_ source: SourceKey) {
+        let keys = memory.keys.filter { $0.hasPrefix("\(source)|") }
+        guard !keys.isEmpty else { return }
+        let scheduled = keys.filter { memory[$0]?.isResetScheduled == true }
+        if !scheduled.isEmpty { delivery.cancel(identifiers: scheduled.map { "limit.reset.\($0)" }) }
+        for key in keys { memory[key] = nil }
+        save()
+    }
+
     /// Looks at fresh readings and sends whatever they call for.
     func update(snapshots: [ProviderSnapshot], enabledProviders: Set<ProviderID>, style: UsageAmountStyle,
                 policy: NotificationPolicy = NotificationPolicy(), activeSources: Set<SourceKey>? = nil) {

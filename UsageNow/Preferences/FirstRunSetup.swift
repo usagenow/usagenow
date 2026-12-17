@@ -13,8 +13,12 @@ final class FirstRunSetup {
         // must preserve choices and must never interrupt the existing runtime.
         let usedBefore = ["knownProviders", "enabledProviders", "refreshInterval", "telemetry.lastReportedVersion"]
             .contains { defaults.object(forKey: $0) != nil }
-        needsSetup = defaults.object(forKey: Self.key) == nil && !usedBefore
-        if usedBefore { defaults.set(true, forKey: Self.key) }
+        if defaults.object(forKey: Self.key) == nil {
+            // Persist the initial decision before provider defaults are registered.
+            // false means setup was interrupted, true includes legacy installs.
+            defaults.set(usedBefore, forKey: Self.key)
+        }
+        needsSetup = !defaults.bool(forKey: Self.key)
     }
 
     func complete() {

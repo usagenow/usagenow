@@ -58,20 +58,31 @@ struct ProviderUsageView: View {
         if let snapshot {
             switch snapshot.status {
             case .available:
-                if let balance = snapshot.balance {
+                if let costs = snapshot.reportedCosts {
+                    Text("Reported API costs · UTC").font(.caption).foregroundStyle(.secondary)
+                    if !ReportedCosts.utc.isDate(costs.today, inSameDayAs: now) {
+                        Label("Stale data", systemImage: "clock").font(.caption).foregroundStyle(.secondary)
+                    } else if costs.balance.spentThisMonth == nil {
+                        Text("No costs reported for this period").font(.callout)
+                    } else {
+                        AccountBalanceView(balance: costs.balance, isReport: true)
+                    }
+                } else if let balance = snapshot.balance {
                     AccountBalanceView(balance: balance)
                 }
                 if !snapshot.windows.isEmpty {
-                    UsageWindowsView(windows: snapshot.windows, now: now)
-                    if showsActivityHistory, state.failure == nil, !snapshot.isStale(at: now),
-                       let window = snapshot.mostCriticalWindow,
+                    UsageWindowsView(windows: snapshot.windows.asOf(now), now: now)
+                    if showsActivityHistory, state.failure == nil,
+                       let window = snapshot.mostCriticalWindow(at: now), snapshot.isCurrent(window, at: now),
                        let pace = state.quotaPaces.first(where: { $0.id == window.id }) {
                         QuotaPaceView(pace: pace, now: now)
                     }
                 }
                 // Also under windows that are only known to have reset, so the fix stays visible.
                 // A balance is the reading for API accounts, so its absence of windows isn't news.
-                if (snapshot.windows.isEmpty && snapshot.balance == nil && snapshot.totals.isEmpty) || snapshot.quotaUnavailableReason != nil {
+                if state.isMasked && snapshot.windows.isEmpty {
+                    Label("Privacy Mode", systemImage: "eye.slash").font(.caption).foregroundStyle(.secondary)
+                } else if (snapshot.windows.isEmpty && snapshot.balance == nil && snapshot.totals.isEmpty) || snapshot.quotaUnavailableReason != nil {
                     StatusMessage(text: snapshot.quotaUnavailableReason?.message(for: state.provider) ?? String(localized: "Usage limits unavailable"))
                 }
                 ForEach(snapshot.totals) { total in
@@ -251,6 +262,11 @@ private struct ProviderActivityView: View {
 /// Money on an API account, as its provider reports it — never estimated.
 private struct AccountBalanceView: View {
     let balance: AccountBalance
+    var isReport = false
+
+    private func spend(_ amount: Decimal) -> String {
+        isReport ? ReportedCosts.formattedUSD(amount) : UsageFormatter.money(amount, currency: balance.currency)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -259,10 +275,10 @@ private struct AccountBalanceView: View {
                     MetricLabel(value: UsageFormatter.money(remaining, currency: balance.currency), unit: "left")
                 }
                 if let today = balance.spentToday {
-                    MetricLabel(value: UsageFormatter.money(today, currency: balance.currency), unit: "spent today")
+                    MetricLabel(value: spend(today), unit: "spent today")
                 }
                 if let month = balance.spentThisMonth {
-                    MetricLabel(value: UsageFormatter.money(month, currency: balance.currency), unit: "this month")
+                    MetricLabel(value: spend(month), unit: "this month")
                 }
                 Spacer(minLength: 0)
             }

@@ -8,6 +8,7 @@ import Foundation
 /// are removed when the provider is turned off. Nothing else in UsageNow —
 /// logs, the widget snapshot, telemetry, UserDefaults — ever holds one.
 protocol APIKeyStoring: Sendable {
+    func containsKey(for provider: ProviderID, account: String?) throws -> Bool
     func key(for provider: ProviderID, account: String?) throws -> String?
     func setKey(_ key: String, for provider: ProviderID, account: String?) throws
     func removeKey(for provider: ProviderID, account: String?) throws
@@ -26,15 +27,29 @@ extension APIKeyStoring {
         try removeKey(for: provider, account: nil)
     }
 
+    func containsKey(for provider: ProviderID, account: String?) throws -> Bool {
+        try key(for: provider, account: account)?.isEmpty == false
+    }
+
     func hasKey(for provider: ProviderID, account: String? = nil) -> Bool {
-        ((try? key(for: provider, account: account)) ?? nil)?.isEmpty == false
+        (try? containsKey(for: provider, account: account)) == true
     }
 }
 
 struct KeychainAPIKeyStore: APIKeyStoring {
     private let store: any SecureStore
 
-    init(store: any SecureStore = KeychainStore(service: "com.usagenow.UsageNow.api-keys")) {
+    #if DEBUG
+    static let service = "com.usagenow.UsageNow.Debug.api-keys"
+    #else
+    static let service = "com.usagenow.UsageNow.api-keys"
+    #endif
+
+    func containsKey(for provider: ProviderID, account: String?) throws -> Bool {
+        try store.contains(Self.item(provider, account))
+    }
+
+    init(store: any SecureStore = KeychainStore(service: KeychainAPIKeyStore.service)) {
         self.store = store
     }
 

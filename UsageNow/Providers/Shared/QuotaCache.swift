@@ -69,6 +69,7 @@ actor QuotaCache<Value: Sendable> {
     private var entry: Entry?
     private var lastAttempt: Date?
     private var inFlight: Task<Void, Never>?
+    private var generation = 0
 
     init(minimumInterval: TimeInterval = 5 * 60, retention: TimeInterval = 60 * 60, store: QuotaCacheStore<Value>? = nil) {
         self.minimumInterval = minimumInterval
@@ -82,20 +83,24 @@ actor QuotaCache<Value: Sendable> {
         now: @escaping @Sendable () -> Date,
         fetch: @escaping @Sendable () async throws -> QuotaFetchResult<Value>
     ) async -> Entry? {
+        let requestGeneration = generation
         if let inFlight {
             await inFlight.value
         } else if shouldFetch(trigger: trigger, at: now()) {
             let task = Task { await self.run(fetch, now: now) }
             inFlight = task
             await task.value
-            inFlight = nil
+            if requestGeneration == generation { inFlight = nil }
         }
-        guard let entry, now().timeIntervalSince(entry.fetchedAt) <= retention else { return nil }
+        guard requestGeneration == generation, let entry, now().timeIntervalSince(entry.fetchedAt) <= retention else { return nil }
         return entry
     }
 
     /// Drops cached data, e.g. when the user turns the source off.
     func clear() {
+        generation &+= 1
+        inFlight?.cancel()
+        inFlight = nil
         replace(with: nil)
         lastAttempt = nil
     }
@@ -106,9 +111,13 @@ actor QuotaCache<Value: Sendable> {
     }
 
     private func run(_ fetch: @Sendable () async throws -> QuotaFetchResult<Value>, now: @Sendable () -> Date) async {
+        guard !Task.isCancelled else { return }
         lastAttempt = now()
         do {
-            switch try await fetch() {
+            let result = try await fetch()
+            // A transport may still return a successful response after cancellation.
+            try Task.checkCancellation()
+            switch result {
             case .value(let value): replace(with: Entry(value: value, fetchedAt: now()))
             case .none: replace(with: nil)
             case .unavailable: break // Keep the last good value; it ages out after `retention`.

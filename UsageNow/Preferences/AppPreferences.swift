@@ -15,6 +15,7 @@ final class AppPreferences {
         static let menuBarItems = "menuBarItems.v1"
         static let appearance = "appearance"
         static let usageAmountStyle = "usageAmountStyle"
+        static let privacyMode = "privacyMode"
         static let showsActivityHistory = "showsActivityHistory"
         static let showsServiceStatus = "showsServiceStatus"
         static let fetchClaudeUsageLimits = "experimental.fetchClaudeUsageLimits"
@@ -50,6 +51,10 @@ final class AppPreferences {
     /// Whether limits read as what's left or what's used, everywhere.
     var usageAmountStyle: UsageAmountStyle {
         didSet { defaults.set(usageAmountStyle.rawValue, forKey: Key.usageAmountStyle) }
+    }
+
+    var privacyMode: Bool {
+        didSet { defaults.set(privacyMode, forKey: Key.privacyMode) }
     }
 
     /// The 30-day chart under each provider in the popover. On by default;
@@ -126,6 +131,7 @@ final class AppPreferences {
         languageAtLaunch = AppLanguage(preferredLanguages: stored)
         appearance = defaults.string(forKey: Key.appearance).flatMap(AppAppearance.init(rawValue:)) ?? .default
         usageAmountStyle = defaults.string(forKey: Key.usageAmountStyle).flatMap(UsageAmountStyle.init(rawValue:)) ?? .default
+        privacyMode = defaults.bool(forKey: Key.privacyMode)
         showsActivityHistory = defaults.object(forKey: Key.showsActivityHistory) as? Bool ?? true
         showsServiceStatus = defaults.bool(forKey: Key.showsServiceStatus)
         fetchClaudeUsageLimits = defaults.bool(forKey: Key.fetchClaudeUsageLimits)
@@ -135,7 +141,7 @@ final class AppPreferences {
         financialPolicy = defaults.data(forKey: Key.financialPolicy)
             .flatMap { try? JSONDecoder().decode(FinancialPolicy.self, from: $0) } ?? FinancialPolicy()
         popoverShortcut = defaults.data(forKey: Key.popoverShortcut).flatMap { try? JSONDecoder().decode(GlobalShortcut.self, from: $0) }
-        let usedBefore = ["knownProviders", "enabledProviders", "setup.completed.v1", "telemetry.lastReportedVersion", Key.refreshInterval]
+        let usedBefore = defaults.bool(forKey: "setup.completed.v1") || ["knownProviders", "enabledProviders", "telemetry.lastReportedVersion", Key.refreshInterval]
             .contains { defaults.object(forKey: $0) != nil }
         refreshInterval = (defaults.object(forKey: Key.refreshInterval) as? Int)
             .flatMap(RefreshInterval.init(rawValue:)) ?? (usedBefore ? .fiveMinutes : .adaptive)

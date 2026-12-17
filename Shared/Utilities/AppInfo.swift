@@ -8,6 +8,7 @@ enum AppInfo {
     static let tagline = "See what’s left. Keep building."
     static let website = URL(string: "https://usagenow.com")!
     static let x = URL(string: "https://x.com/UsageNow")!
+    static let donationURL = URL(string: "https://www.paypal.com/paypalme/UmidM")!
 
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"

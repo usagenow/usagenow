@@ -48,6 +48,9 @@ actor ClaudeUsageLimitsClient {
     private let transport: any HTTPTransport
     private let cache: QuotaCache<[UsageWindow]>
     private var token: OAuthAccessToken?
+    private var tokenModifiedAt: Date?
+    private var retryAt: Date?
+    private var generation = 0
     private var keychainHold = KeychainHold.none
 
     init(
@@ -63,22 +66,33 @@ actor ClaudeUsageLimitsClient {
 
     /// Cached or freshly fetched windows, or `nil` when unavailable.
     func windows(trigger: RefreshTrigger, now: @escaping @Sendable () -> Date) async -> QuotaCache<[UsageWindow]>.Entry? {
+        let requestGeneration = generation
         if trigger == .manual { keychainHold = .none }
         return await cache.value(trigger: trigger, now: now) { [self] in
-            try await self.fetch(now: now())
+            try await self.fetch(now: now(), generation: requestGeneration)
         }
     }
 
     /// Forgets the token, cached limits, and status, e.g. when the feature is turned off.
     func reset() async {
+        generation &+= 1
         token = nil
+        tokenModifiedAt = nil
         keychainHold = .none
         update(.disabled)
         await cache.clear()
     }
 
-    private func fetch(now: Date) async throws -> QuotaFetchResult<[UsageWindow]> {
-        guard let token = try await validToken(at: now) else { return .unavailable }
+    private func checkRequest(_ requestGeneration: Int) throws {
+        try Task.checkCancellation()
+        guard requestGeneration == generation else { throw CancellationError() }
+    }
+
+    private func fetch(now: Date, generation requestGeneration: Int) async throws -> QuotaFetchResult<[UsageWindow]> {
+        try checkRequest(requestGeneration)
+        if let retryAt, retryAt > now { return .unavailable }
+        guard let token = try await validToken(at: now, generation: requestGeneration) else { return .unavailable }
+        try checkRequest(requestGeneration)
 
         var request = URLRequest(url: Self.endpoint)
         request.httpMethod = "GET"
@@ -92,9 +106,11 @@ actor ClaudeUsageLimitsClient {
         do {
             (data, response) = try await transport.send(request)
         } catch {
+            try checkRequest(requestGeneration)
             update(.endpointUnavailable)
             throw error
         }
+        try checkRequest(requestGeneration)
         Log.provider.info("Claude usage limits: HTTP \(response.statusCode, privacy: .public)")
 
         switch response.statusCode {
@@ -104,17 +120,20 @@ actor ClaudeUsageLimitsClient {
                 return .unavailable
             }
             update(.available)
-            return .value(windows)
+            return windows.isEmpty ? .none : .value(windows)
         case 401, 403:
             // Rejected. Claude Code renews its own credential when it runs;
             // UsageNow never does. Wait for the saved sign-in to change.
             self.token = nil
-            await waitForNewSignIn()
+            // The rejected token may already have been replaced in Keychain.
+            // Hold only its own revision, never the newer sign-in.
+            waitForNewSignIn(since: tokenModifiedAt)
             return .unavailable
         case 404:
             update(.endpointUnavailable)
             return .unavailable
         case 429:
+            retryAt = RetryAfter.deadline(response.value(forHTTPHeaderField: "Retry-After"), now: now)
             update(.endpointUnavailable)
             throw ClientError.rateLimited
         default:
@@ -125,32 +144,29 @@ actor ClaudeUsageLimitsClient {
 
     /// The in-memory token, re-reading the keychain only when it's missing,
     /// expired, or has changed since it was found unusable.
-    private func validToken(at now: Date) async throws -> OAuthAccessToken? {
+    private func validToken(at now: Date, generation requestGeneration: Int) async throws -> OAuthAccessToken? {
         if let cached = token, !cached.isExpired(at: now) { return cached }
         token = nil
 
-        switch keychainHold {
-        case .none:
-            break
-        case .denied:
-            return nil
-        case .untilChanged(let since):
-            guard await credentials.lastModified() != since else { return nil }
-            keychainHold = .none
-            Log.provider.notice("Claude usage limits: the Claude Code sign-in changed; reading it again")
-        }
-
-        switch try await credentials.lookup() {
+        guard keychainHold != .denied else { return nil }
+        let revision = await credentials.lastModified()
+        try checkRequest(requestGeneration)
+        if case .untilChanged(let since) = keychainHold, revision == since { return nil }
+        keychainHold = .none
+        let result = try await credentials.lookup()
+        try checkRequest(requestGeneration)
+        switch result {
         case .found(let found) where !found.isExpired(at: now):
+            tokenModifiedAt = revision
             token = found
             return found
         case .found(let expired):
             let expiry = expired.expiresAt?.formatted(.iso8601) ?? "unknown"
             Log.provider.notice("Claude usage limits: keychain sign-in expired at \(expiry, privacy: .public)")
-            await waitForNewSignIn()
+            waitForNewSignIn(since: revision)
             return nil
         case .notFound:
-            await waitForNewSignIn()
+            waitForNewSignIn(since: revision)
             return nil
         case .accessDenied:
             keychainHold = .denied
@@ -160,8 +176,8 @@ actor ClaudeUsageLimitsClient {
     }
 
     /// Stops reading the keychain until Claude Code saves a different sign-in.
-    private func waitForNewSignIn() async {
-        keychainHold = .untilChanged(since: await credentials.lastModified())
+    private func waitForNewSignIn(since revision: Date?) {
+        keychainHold = .untilChanged(since: revision)
         update(.staleAuthentication)
     }
 
@@ -243,14 +259,23 @@ enum ClaudeUsageLimitsParser {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let windows = object.compactMap { key, value -> UsageWindow? in
             guard let entry = value as? [String: Any],
-                  let utilization = (entry["utilization"] as? NSNumber)?.doubleValue,
+                  let utilization = entry["utilization"] as? NSNumber,
+                  CFGetTypeID(utilization) != CFBooleanGetTypeID(), utilization.doubleValue.isFinite,
                   let (kind, scope) = window(forKey: key) else { return nil }
             return UsageWindow(
                 kind: kind,
                 scope: scope,
-                usage: UsagePercentage(percent: utilization),
+                usage: UsagePercentage(percent: utilization.doubleValue),
                 resetsAt: SessionTimestamp.parse(entry["resets_at"] as? String)
             )
+        }
+        if windows.isEmpty {
+            // Known windows explicitly set to null mean no subscription quota.
+            // An empty or unrecognized object must not replace good readings.
+            let known = object.filter { window(forKey: $0.key) != nil }
+            guard !known.isEmpty, known.values.allSatisfy({ entry in
+                entry is NSNull || (entry as? [String: Any])?["utilization"] is NSNull
+            }) else { return nil }
         }
         return windows.sortedForDisplay()
     }
@@ -259,7 +284,7 @@ enum ClaudeUsageLimitsParser {
         let parts = key.lowercased().split(separator: "_").map(String.init)
         guard parts.count >= 2,
               let count = numberWords[parts[0]] ?? Int(parts[0]),
-              let unit = unitMinutes[parts[1]] else { return nil }
+              let unit = unitMinutes[parts[1]], count > 0, count <= Int.max / unit else { return nil }
         let kind = UsageWindowKind(durationMinutes: count * unit)
         switch parts.count {
         case 2: return (kind, nil)

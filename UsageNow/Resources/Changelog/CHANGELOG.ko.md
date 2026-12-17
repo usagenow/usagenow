@@ -2,6 +2,20 @@
 
 What's New in Korean: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.3.0
+
+### Added
+
+- 아이콘마다 두 한도 동시 표시 및 초기화까지 남은 시간 등 6가지 표시 방식을 선택할 수 있습니다.
+- 개요에서 주간 비교, 일평균, 가장 바쁜 날, 가장 많이 쓴 모델과 30일 활동 달력을 확인할 수 있습니다.
+- 개인정보 보호 모드는 계정 및 그룹 이름, 요금제와 지출을 숨기고 알림을 일시 정지합니다. 단축어 앱에 동작 5개가 추가되었습니다.
+- OpenAI API와 Anthropic API를 연결하면 조직의 보고 비용을 미국 달러로 표시하며 로컬 추정치와 구분합니다.
+
+### Fixed
+
+- 한도가 초기화된 후 메뉴 막대, 위젯, 개요에 같은 값이 표시됩니다. 계정을 불러오는 동안 위젯에 이전 값이 유지됩니다.
+- Claude Code의 갱신된 로그인을 인식하고 자정에 활동이 중복 집계되는 문제를 수정했습니다. 진단 보고서에서 파일 경로를 제외했습니다.
+
 ## 1.2.0
 
 ### Added

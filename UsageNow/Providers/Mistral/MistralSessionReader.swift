@@ -10,11 +10,17 @@ struct MistralSessionReader: Sendable {
         var updatedAt: Date
     }
 
+    struct Scan: Sendable {
+        var readings: [Reading]
+        var skipped: Int
+        var readable: Int
+    }
+
     private let metadata = WholeFileCache<Metadata>()
     private let projections = WholeFileCache<Projection>()
     private let journals = IncrementalFileCache<JournalUpdate?>()
 
-    func readings(in directory: URL, since: Date, through now: Date) async -> [Reading] {
+    func readings(in directory: URL, since: Date, through now: Date) async -> Scan {
         let root = directory.resolvingSymlinksInPath().standardizedFileURL
         let legacy = SessionFileFinder.files(named: "meta.json", oneLevelBelow: [root], modifiedSince: since)
         let unifiedRoot = root.appending(path: "unified", directoryHint: .isDirectory)
@@ -24,14 +30,16 @@ struct MistralSessionReader: Sendable {
         var projectionURLs = Set<URL>()
         var journalURLs = Set<URL>()
         var bySession: [String: Reading] = [:]
+        var readable = 0
 
         for file in legacy where Self.canRead(file, upTo: Self.metadataLimit) {
             metadataURLs.insert(file.url)
             guard let value = try? await readMetadata(file),
                   let id = value.sessionID, !id.isEmpty,
                   let startedAt = SessionTimestamp.parse(value.startTime),
-                  let tokens = value.stats?.tokens,
-                  let reading = Self.reading(
+                  let tokens = value.stats?.tokens else { continue }
+            readable += 1
+            guard let reading = Self.reading(
                     id: id, startedAt: startedAt, updatedAt: SessionTimestamp.parse(value.endTime) ?? startedAt,
                     model: value.config?.modelID, tokens: tokens, requests: value.stats?.steps
                   )
@@ -74,12 +82,13 @@ struct MistralSessionReader: Sendable {
             // A checkpoint can be retired while Vibe publishes the next
             // generation. Accept only a coherent read of the same pointer.
             guard (try? Self.decode(Pointer.self, at: file.url)) == pointer,
-                  let tokens = usage.tokenUsage,
-                  let reading = Self.reading(
+                  let tokens = usage.tokenUsage?.breakdown else { continue }
+            readable += 1
+            guard let reading = Self.reading(
                     id: usage.id,
                     startedAt: Date(timeIntervalSince1970: Double(usage.createdAt) / 1_000),
                     updatedAt: Date(timeIntervalSince1970: Double(usage.updatedAt) / 1_000),
-                    model: model, tokens: tokens.breakdown, requests: nil
+                    model: model, tokens: tokens, requests: nil
                   ) else { continue }
             // Vibe can keep the older metadata when it migrates a session.
             bySession[usage.id] = reading
@@ -88,7 +97,8 @@ struct MistralSessionReader: Sendable {
         await metadata.retain(only: metadataURLs)
         await projections.retain(only: projectionURLs)
         await journals.retain(only: journalURLs)
-        return bySession.values.filter { $0.record.timestamp >= since && $0.record.timestamp <= now }
+        let readings = bySession.values.filter { $0.record.timestamp >= since && $0.record.timestamp <= now }
+        return Scan(readings: readings, skipped: legacy.count + pointers.count - readable, readable: readable)
     }
 
     private static let metadataLimit: UInt64 = 4 * 1024 * 1024

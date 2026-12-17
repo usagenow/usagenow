@@ -115,13 +115,13 @@ enum LimitNoticePlanner {
                 // scheduled notice has said so already; without one — the
                 // reset time wasn't known when the warning went out — say so now.
                 if let remembered = memory[key], let resetsAt = remembered.resetsAt, resetsAt <= now {
-                    if !remembered.isResetScheduled && remembered.resetSuppressed != true && rule.enabled && rule.resets && !quiet && !snapshot.isStale(at: now) {
+                    if !remembered.isResetScheduled && remembered.resetSuppressed != true && rule.enabled && rule.resets && !quiet && snapshot.isCurrent(window, at: now) {
                         actions.append(.deliver(notice(.reset)))
                     }
                     memory[key] = nil
                 }
 
-                guard rule.enabled, !snapshot.isStale(at: now), (window.resetsAt ?? .distantFuture) > now else { continue }
+                guard rule.enabled, snapshot.isCurrent(window, at: now) else { continue }
                 guard let usage = window.usage else { continue }
                 let remaining = usage.remainingDisplayValue
                 let crossed = rule.thresholds.filter { remaining <= $0 }.min()

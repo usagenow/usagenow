@@ -2,6 +2,20 @@
 
 What's New in Japanese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.3.0
+
+### Added
+
+- アイコンごとに両方の上限やリセットまでの時間など、6種類の表示を選べます。
+- 概要に週間比較、1日平均、最も利用した日、よく使うモデル、30日間のカレンダーを追加しました。
+- プライバシーモードでアカウント名、セット名、プラン、支出を隠し、通知を一時停止できます。「ショートカット」に5つのアクションを追加しました。
+- OpenAI APIとAnthropic APIを接続すると、組織の報告費用を米ドルでローカルの見積もりと分けて表示します。
+
+### Fixed
+
+- 上限のリセット後もメニューバー、ウィジェット、概要の表示が一致するようになりました。アカウントの読み込み中もウィジェットに前回の値が表示されます。
+- Claude Code の再ログインを検出し、日付が変わる際の重複集計を修正しました。診断レポートからファイルパスを除外しました。
+
 ## 1.2.0
 
 ### Added

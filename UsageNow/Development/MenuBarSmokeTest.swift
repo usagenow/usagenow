@@ -84,7 +84,13 @@ enum MenuBarSmokeTest {
             try await pause()
             for iteration in 0..<8 {
                 report("four-providers-\(iteration)")
-                state.preferences.menuBarItems = .init(layout: .providers, sources: sources)
+                var items = MenuBarItemsConfiguration(layout: .providers, sources: sources)
+                let modes = ProviderIconMode.allCases
+                for (index, source) in sources.enumerated() {
+                    items.setMode(modes[(index + iteration) % modes.count], for: source)
+                }
+                state.preferences.menuBarItems = items
+                state.preferences.privacyMode = iteration.isMultiple(of: 2)
                 try await pause()
                 state.preferences.menuBarItems.move(sources[3], by: -3)
                 try await pause()

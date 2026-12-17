@@ -9,9 +9,8 @@ import Foundation
 ///
 /// In it: versions, screens, settings, and each provider's status, limits,
 /// and refresh errors. Never in it: account names or emails, file paths
-/// (the home folder becomes `~`), API keys, tokens, or anything from a
-/// prompt or reply. Error messages are cleaned the same way before they're
-/// included, since a system error can quote a path.
+/// API keys, tokens, or anything from a prompt or reply. Refresh failures
+/// are represented by fixed categories only.
 enum DiagnosticReport {
     @MainActor
     struct Environment {
@@ -73,7 +72,7 @@ enum DiagnosticReport {
                 let keyStatus = index == 0 && ProviderCatalog.definition(for: id).apiKey != nil ? hasAPIKey(id) : nil
                 lines.append("- \(entry.label): \(describe(entry.state, keyStatus: keyStatus, now: now))")
                 if let failure = entry.state?.failure {
-                    let clean = sanitized(failure.message, homeDirectory: environment.homeDirectory)
+                    let clean = failure.retryAt == nil ? "provider unavailable" : "refresh rate limited"
                     lines.append("  Last refresh failed \(age(of: failure.date, now: now)): \(clean)")
                 }
             }
@@ -101,16 +100,21 @@ enum DiagnosticReport {
             return parts.joined(separator: "; ")
         }
         parts.append(String(describing: snapshot.status))
-        if let plan = snapshot.planName { parts.append("plan \(plan)") }
+        if let plan = snapshot.planName {
+            // Provider-supplied labels can contain organization or workspace names.
+            let publicPlans = ["Free", "Pro", "Plus", "Team", "Max", "Business", "Enterprise", "Edu"]
+            parts.append(publicPlans.contains(plan) ? "plan \(plan)" : "plan reported")
+        }
         for window in snapshot.windows {
             var text = "\(window.kind) " + (window.usage.map { "\($0.displayValue)% used" } ?? "unknown")
-            if let scope = window.scope { text += " (\(scope))" }
+            if window.scope != nil { text += " (scoped)" }
             if let resetsAt = window.resetsAt { text += ", resets \(age(of: resetsAt, now: now))" }
             parts.append(text)
         }
         if let reason = snapshot.quotaUnavailableReason { parts.append("limits unavailable: \(reason.rawValue)") }
         if let balance = snapshot.balance {
-            parts.append("balance reported in \(balance.currency)\(balance.canMakeRequests ? "" : ", can't pay for requests")")
+            let currency = Locale.Currency.isoCurrencies.contains { $0.identifier == balance.currency } ? " in \(balance.currency)" : ""
+            parts.append("balance reported\(currency)\(balance.canMakeRequests ? "" : ", can't pay for requests")")
         }
         let activity = snapshot.activity
         if let tokens = activity.tokensToday { parts.append("\(tokens) tokens today") }
@@ -142,25 +146,6 @@ enum DiagnosticReport {
     }
 
     // MARK: Cleaning
-
-    /// Removes what could identify the person from a message: the home
-    /// folder, other users' folders, email addresses, and anything shaped
-    /// like a key or token.
-    static func sanitized(_ message: String, homeDirectory: String) -> String {
-        var text = message
-        if !homeDirectory.isEmpty {
-            text = text.replacingOccurrences(of: homeDirectory, with: "~")
-        }
-        let patterns: [(String, String)] = [
-            (#"/Users/[^/\s]+"#, "/Users/…"),
-            (#"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}"#, "<email>"),
-            (#"[A-Za-z0-9_\-]{24,}"#, "<redacted>"),
-        ]
-        for (pattern, replacement) in patterns {
-            text = text.replacingOccurrences(of: pattern, with: replacement, options: [.regularExpression, .caseInsensitive])
-        }
-        return text
-    }
 
     // MARK: This Mac
 

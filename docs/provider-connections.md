@@ -1,4 +1,19 @@
-# Explicit provider connections (0.8.0)
+# Explicit provider connections
+
+## Organization costs in 1.3.0
+
+In **Settings › Providers**, turn on the desired connection and use **Check and Save**. The same check runs for an added account. Keys are verified against the cost report and stored only in the local Keychain. A normal model inference key or a Codex or Claude Code sign-in does not provide organization reports.
+
+| Connection | Required access | Read endpoint |
+|---|---|---|
+| OpenAI API | Dedicated organization Admin key with broad privileges | [Costs](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs) via `GET /v1/organization/costs` |
+| Anthropic API | Console Admin key, or a Claude Enterprise organization key scoped to `read:analytics` | [Usage and Cost Analytics](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) via `GET /v1/organizations/analytics/cost` (beta) |
+
+The app requests daily USD totals for 31 UTC calendar days, including today, to cover even the last day of a long month. Overview filters the report to the selected period. The popover shows reported spending today and this calendar month when available. Reports can lag behind requests. A missing report leaves the amount unknown. Budget alerts use reported spending. Local token price estimates stay separate.
+
+Anthropic amounts cover Messages, Message Batches and Managed Agents API usage. They are converted from fractional cents after discounts and before credits. No user, project, key or model breakdown is requested. Billing-only accounts do not contribute rows to the widget or CLI. Turning off the connection removes the stored key.
+
+## Connections added in 0.8.0
 
 All five are off by default. Enabling a provider without a saved credential
 does not send a request. Connecting does not buy, generate, or spend anything.

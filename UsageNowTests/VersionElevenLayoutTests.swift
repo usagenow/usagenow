@@ -58,6 +58,10 @@ struct VersionElevenLayoutTests {
             ProviderState(provider: .perplexity, snapshot: Fixtures.snapshot(.perplexity, at: now)),
         ]
         preferences.menuBarItems = .init(layout: .providers, sources: [states[0].id, states[2].id, states[1].id, states[3].id])
+        preferences.menuBarItems.setMode(.both, for: states[0].id)
+        preferences.menuBarItems.setMode(.reset, for: states[2].id)
+        preferences.menuBarItems.setMode(.weekly, for: states[1].id)
+        preferences.menuBarItems.setMode(.icon, for: states[3].id)
         let store = UsageStore(providers: [], enabledProviders: providers.enabledProviders, states: states, hasCompletedInitialLoad: true)
         let sets = AccountSets(defaults: saved)
         for language in [AppLanguage.en, .ru, .he] {
@@ -75,6 +79,37 @@ struct VersionElevenLayoutTests {
                 try render(labels.appLanguage(language), width: 500, height: 60, appearance: appearance,
                     to: destination.appending(path: "menubar-labels-\(suffix).png"))
             }
+        }
+    }
+
+    @Test func calendarAndIconModesRenderWithFixtureHistory() throws {
+        let destination = URL(filePath: "/private/tmp/usagenow-1.1-ui", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        let now = Date.now
+        let period = ActivityPeriod(now: now, calendar: .current)
+        let records = period.dayStarts.enumerated().map { index, day in
+            ActivityRecord(key: "day-\(index)", timestamp: day, tokens: Int64((index * 7) % 19) * 900,
+                           model: "claude-sonnet")
+        }
+        let history = ActivityHistory(records: records, period: period)
+        var snapshot = Fixtures.snapshot(.codex, at: now)
+        snapshot.activity.history = history
+        let reading = OverviewReading(snapshot: snapshot, period: .month, now: now)
+        let insights = OverviewInsights(history: history, reading: reading, period: .month, now: now)
+        let state = ProviderState(provider: .codex, snapshot: snapshot)
+        for language in [AppLanguage.ru, .he] {
+            let example = VStack(alignment: .leading, spacing: 18) {
+                OverviewInsightsView(insights: insights, period: .month)
+                Divider()
+                HStack(spacing: 18) {
+                    ForEach([ProviderIconMode.both, .reset, .icon], id: \.self) { mode in
+                        ProviderMenuBarReadingLabel(reading: .init(state: state, at: now, mode: mode),
+                                                    style: .remaining, now: now)
+                    }
+                }
+            }.padding(16).appLanguage(language)
+            try render(example, width: 440, height: 420, appearance: .aqua,
+                       to: destination.appending(path: "insights-\(language.rawValue).png"))
         }
     }
 

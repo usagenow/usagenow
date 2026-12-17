@@ -22,12 +22,14 @@ struct URLSessionTransport: HTTPTransport {
         configuration.httpShouldSetCookies = false
         configuration.urlCache = nil
         configuration.waitsForConnectivity = false
-        return URLSessionTransport(session: URLSession(configuration: configuration))
+        configuration.urlCredentialStorage = nil
+        return URLSessionTransport(session: URLSession(configuration: configuration, delegate: RedirectRefusal(), delegateQueue: nil))
     }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw TransportError.notHTTP }
+        guard http.url == request.url else { throw URLError(.badServerResponse) }
         return (data, http)
     }
 }

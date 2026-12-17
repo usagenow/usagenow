@@ -19,7 +19,7 @@ final class AppState {
     let launchAtLogin: LaunchAtLogin
     let updates: UpdateController
     /// The person's API keys for providers connected with one. Keychain only.
-    let apiKeys: any APIKeyStoring
+    let connections: ProviderConnections
     let settingsNavigation = SettingsNavigation()
     let limitNotifier: LimitNotifier
     let financialNotifier: FinancialNotifier
@@ -99,7 +99,7 @@ final class AppState {
         self.analyticsPreferences = analyticsPreferences
         self.launchAtLogin = LaunchAtLogin()
         self.updates = UpdateController()
-        self.apiKeys = apiKeys
+        self.connections = ProviderConnections(keys: apiKeys, defaults: defaults, enabled: providerPreferences.enabledProviders)
         self.limitNotifier = limitNotifier ?? LimitNotifier(defaults: defaults)
         self.financialNotifier = FinancialNotifier(defaults: defaults)
         self.telemetry = TelemetryReporter(client: client, preferences: analyticsPreferences, identity: identity, defaults: defaults)
@@ -202,6 +202,8 @@ final class AppState {
             APIKeyProvider.elevenLabs(keys: apiKeys),
             APIKeyProvider.zai(keys: apiKeys),
             APIKeyProvider.miniMax(keys: apiKeys),
+            APIKeyProvider.organizationCosts(.openAIAPI, keys: apiKeys),
+            APIKeyProvider.organizationCosts(.anthropicAPI, keys: apiKeys),
         ]
     }
 
@@ -216,9 +218,11 @@ final class AppState {
         timeZoneObserver = NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in self?.notifyAboutLimits() }
         }
-        claudeLimits?.isEnabled.isOn = preferences.fetchClaudeUsageLimits
+        claudeLimits?.isEnabled.isOn = preferences.fetchClaudeUsageLimits && providerPreferences.isEnabled(.claudeCode)
+        if let claudeLimits, !claudeLimits.isEnabled.isOn { Task { await claudeLimits.client.reset() } }
         if !firstRun.needsSetup { startReadings() }
         applyAppearance()
+        if preferences.privacyMode { publishWidget() }
         applyLimitNotifications()
         applyServiceStatusPreference()
         hotKey.action = { [weak self] in self?.toggleShortcutPanel() }
@@ -241,6 +245,10 @@ final class AppState {
         observe({ [preferences] in _ = preferences.showsActivityHistory }, apply: { [weak self] in self?.storeDidChange() })
         observe({ [preferences] in _ = preferences.showsServiceStatus }, apply: { [weak self] in self?.applyServiceStatusPreference() })
         observe({ [preferences] in _ = preferences.language }, apply: { [weak self] in self?.storeDidChange() })
+        observe({ [preferences] in _ = preferences.privacyMode }, apply: { [weak self] in
+            self?.applyLimitNotifications()
+            self?.publishWidget()
+        })
         observe({ [preferences] in _ = preferences.notifiesAboutLimits }, apply: { [weak self] in self?.applyLimitNotifications() })
         observe({ [limitNotifier] in _ = limitNotifier.permission }, apply: { [weak self] in self?.notifyAboutLimits() })
         observe({ [preferences] in _ = preferences.notificationPolicy }, apply: { [weak self] in self?.notifyAboutLimits() })
@@ -271,11 +279,13 @@ final class AppState {
             guard let self else { return }
             let visible = preferences.menuBarItems.visibleSources(in: store.states,
                 enabled: store.enabledProviders, set: accountSets.active)
-            menuBarClock.setActive(!firstRun.needsSetup && !visible.isEmpty)
+            let choice = accountSets.menuBarChoice(fallback: preferences.menuBarChoice, states: store.states, enabled: store.enabledProviders)
+            menuBarClock.setActive(!firstRun.needsSetup && (!visible.isEmpty || choice.mode != .iconOnly))
         }
         apply()
         observe({ [preferences, store, accountSets, firstRun] in
             _ = preferences.menuBarItems
+            _ = preferences.menuBarChoice
             _ = store.states
             _ = store.enabledProviders
             _ = accountSets.active
@@ -305,19 +315,22 @@ final class AppState {
     private func applyEnabledProviders() {
         let enabled = providerPreferences.enabledProviders
         applyServiceStatusPreference()
-        // Turning off a provider connected with a key forgets the key, and
-        // the accounts added with keys of their own.
-        for definition in ProviderCatalog.available where definition.apiKey != nil && !enabled.contains(definition.id) {
-            try? apiKeys.removeKey(for: definition.id)
-            for account in providerPreferences.accounts(for: definition.id) {
-                try? apiKeys.removeKey(for: definition.id, account: account.id)
+        let disabled = connections.newlyDisabled(in: enabled)
+        for id in disabled {
+            Task { [connections, providerPreferences] in
+                await connections.removeDisabled(id, preferences: providerPreferences)
             }
-            providerPreferences.removeAccounts(of: definition.id)
         }
         if let required = preferences.menuBarDisplayMode.requiredProvider, !enabled.contains(required) {
             preferences.menuBarChoice = .default
         }
-        Task { [store] in await store.setEnabledProviders(enabled) }
+        let allowsClaude = enabled.contains(.claudeCode) && preferences.fetchClaudeUsageLimits
+        let resetClaude = claudeLimits?.isEnabled.isOn == true && !allowsClaude
+        claudeLimits?.isEnabled.isOn = allowsClaude
+        Task { [store, claudeLimits] in
+            if resetClaude { await claudeLimits?.client.reset() }
+            await store.setEnabledProviders(enabled)
+        }
     }
 
     private func applyServiceStatusPreference() {
@@ -348,9 +361,12 @@ final class AppState {
     }
 
     /// Removes an added account, and its key if it has one.
-    func removeAccount(_ account: ProviderAccount) {
+    func removeAccount(_ account: ProviderAccount) async throws {
+        if ProviderAccount.kind(for: account.provider) == .apiKey {
+            try await connections.save(nil, for: SourceKey(provider: account.provider, account: account.id))
+        }
+        limitNotifier.forget(SourceKey(provider: account.provider, account: account.id))
         financialNotifier.forget(SourceKey(provider: account.provider, account: account.id))
-        try? apiKeys.removeKey(for: account.provider, account: account.id)
         providerPreferences.removeAccount(id: account.id)
     }
 
@@ -362,8 +378,12 @@ final class AppState {
     /// Turning the feature on fetches right away (macOS asks for keychain
     /// access then); turning it off forgets the token and cached limits.
     private func applyClaudeLimitsPreference() {
-        guard let claudeLimits, providerPreferences.isEnabled(.claudeCode) else { return }
-        let isEnabled = preferences.fetchClaudeUsageLimits
+        guard let claudeLimits else { return }
+        let isEnabled = preferences.fetchClaudeUsageLimits && providerPreferences.isEnabled(.claudeCode)
+        if !isEnabled {
+            store.connectionDidChange(provider: .claudeCode, account: nil)
+            limitNotifier.forget(SourceKey(provider: .claudeCode))
+        }
         claudeLimits.isEnabled.isOn = isEnabled
         Task { [store] in
             if !isEnabled { await claudeLimits.client.reset() }
@@ -378,15 +398,17 @@ final class AppState {
 
     /// Saves or clears a provider's API key — its first account's, or an
     /// added account's — then reads the provider with it.
-    func setAPIKey(_ key: String?, for provider: ProviderID, account: String? = nil) throws {
+    func setAPIKey(_ key: String?, for provider: ProviderID, account: String? = nil) async throws {
+        let source = SourceKey(provider: provider, account: account)
         if let key, !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let connection = ProviderCatalog.definition(for: provider).apiKey
             let value = try connection?.normalizedCredential(key) ?? key
-            try apiKeys.setKey(value, for: provider, account: account)
+            try await connections.save(value, for: source)
         } else {
-            try apiKeys.removeKey(for: provider, account: account)
+            try await connections.save(nil, for: source)
         }
         store.connectionDidChange(provider: provider, account: account)
+        limitNotifier.forget(SourceKey(provider: provider, account: account))
         financialNotifier.forget(SourceKey(provider: provider, account: account))
         guard providerPreferences.isEnabled(provider) else { return }
         Task { [store] in await store.refresh(only: [provider], trigger: .manual) }
@@ -401,6 +423,10 @@ final class AppState {
     /// Turning notifications on asks macOS for permission — once — and
     /// looks at the limits already on screen.
     private func applyLimitNotifications() {
+        if preferences.privacyMode {
+            if preferences.notifiesAboutLimits { limitNotifier.pauseForPrivacy() }
+            return
+        }
         let isEnabled = preferences.notifiesAboutLimits
         limitNotifier.setEnabled(isEnabled)
         if !isEnabled { notifyAboutLimits() }
@@ -412,6 +438,7 @@ final class AppState {
     }
 
     private func notifyAboutLimits() {
+        guard !preferences.privacyMode else { return }
         if !preferences.notifiesAboutLimits || limitNotifier.permission == .allowed {
             financialNotifier.update(states: store.states, enabledProviders: store.enabledProviders,
                 enabled: preferences.notifiesAboutLimits,
@@ -452,6 +479,11 @@ final class AppState {
         adaptiveScheduler?.observe()
         let detected = detectedProviders
         Task { [telemetry] in await telemetry.providersDetected(detected) }
+        publishWidget()
+        notifyAboutLimits()
+    }
+
+    private func publishWidget() {
         // The widget only ever sees what this writer publishes.
         widgetSnapshots.update(
             states: store.states,
@@ -459,11 +491,11 @@ final class AppState {
             style: preferences.usageAmountStyle,
             includesRecentDays: preferences.showsActivityHistory,
             language: preferences.language,
+            privacyMode: preferences.privacyMode,
             followedSelectionIDs: accountSets.active.map { _ in
                 accountSets.displaying(store.states, enabled: store.enabledProviders).map(WidgetSnapshotWriter.selectionID)
             }
         )
-        notifyAboutLimits()
     }
 
     private func analyticsSharingChanged() {
@@ -495,6 +527,7 @@ private struct ShortcutPanelContent: View {
     var body: some View {
         MenuBarContentView(
             store: appState.store,
+            preferences: appState.preferences,
             serviceHealth: appState.serviceHealth,
             navigation: appState.settingsNavigation,
             accountSets: appState.accountSets,

@@ -64,6 +64,7 @@ struct ClaudeCodeProvider: UsageProvider {
         if let limitsClient, limitsEnabled.isOn, profile.isSignedIn {
             limits = await limitsClient.windows(trigger: trigger, now: now)
             availability = await limitsClient.availability
+            if !limitsEnabled.isOn { limits = nil; availability = .disabled }
         }
         var windows = limits?.value.asOf(date) ?? []
         var limitsDate = limits?.fetchedAt
@@ -71,8 +72,10 @@ struct ClaudeCodeProvider: UsageProvider {
         // news about that window, and needs no sign-in at all.
         for hit in activity.limitHits where (hit.window.resetsAt ?? .distantPast) > date && hit.observedAt >= (limits?.fetchedAt ?? .distantPast) {
             windows.removeAll { $0.id == hit.window.id }
-            windows.append(hit.window)
-            limitsDate = max(limitsDate ?? .distantPast, hit.observedAt)
+            var window = hit.window
+            window.observedAt = hit.observedAt
+            windows.append(window)
+            limitsDate = windows.compactMap { $0.observedAt ?? limits?.fetchedAt }.min()
         }
         windows = windows.sortedForDisplay()
 

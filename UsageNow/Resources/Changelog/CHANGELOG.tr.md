@@ -1,3 +1,17 @@
+## 1.3.0
+
+### Added
+
+- Her simge için iki sınırı birlikte veya sıfırlamaya kalan süreyi gösterme dahil altı görünümden birini seçin.
+- Genel bakış haftaları karşılaştırır ve günlük ortalamayı, en yoğun günü, en çok kullanılan modeli ve 30 günlük takvimi gösterir.
+- Gizlilik modu hesap ve grup adlarını, planları ve harcamaları gizler, bildirimleri duraklatır. Apple Kestirmeleri’ne beş eylem eklendi.
+- OpenAI API ve Anthropic API, kuruluşun bildirdiği maliyetleri ABD doları cinsinden yerel tahminlerden ayrı gösterir.
+
+### Fixed
+
+- Limitler sıfırlandığında menü çubuğu, araç takımı ve genel bakış aynı değerleri gösterir. Hesaplar yüklenirken son değerler korunur.
+- Claude Code yenilenen oturumları algılar. Gece yarısında etkinlik iki kez sayılmaz. Tanılama raporlarından dosya yolları kaldırıldı.
+
 ## 1.2.0
 
 ### Added

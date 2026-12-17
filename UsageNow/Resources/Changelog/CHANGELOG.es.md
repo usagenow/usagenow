@@ -2,6 +2,20 @@
 
 What's New in Spanish: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.3.0
+
+### Added
+
+- Cada icono ofrece seis vistas, incluidos ambos límites y el tiempo hasta el reinicio.
+- El resumen compara semanas y muestra el promedio diario, el día más activo, el modelo más usado y un calendario de 30 días.
+- El modo privado oculta los nombres de cuentas y grupos, planes y gastos, y pausa las notificaciones. Hay cinco acciones en Atajos de Apple.
+- OpenAI API y Anthropic API muestran los gastos de la organización en USD por separado de las estimaciones locales.
+
+### Fixed
+
+- La barra de menús, el widget y el resumen coinciden al restablecerse los límites. El widget conserva los datos mientras se cargan las cuentas.
+- Claude Code reconoce las sesiones renovadas. La actividad local evita duplicados a medianoche. Los informes de diagnóstico omiten las rutas de archivos.
+
 ## 1.2.0
 
 ### Added

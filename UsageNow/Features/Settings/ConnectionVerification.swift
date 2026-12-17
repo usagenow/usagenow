@@ -17,7 +17,7 @@ final class ConnectionVerification {
     }) { self.verify = verify }
 
     func checkAndSave(_ credential: String, for provider: ProviderID,
-                      save: (String) throws -> Void) async -> Bool {
+                      save: (String) async throws -> Void) async -> Bool {
         guard !isChecking else { return false }
         let attempt = UUID()
         generation = attempt
@@ -30,7 +30,7 @@ final class ConnectionVerification {
             try Task.checkCancellation()
             guard generation == attempt else { return false }
             do {
-                try save(verified)
+                try await save(verified)
                 return true
             } catch {
                 failure = .storage

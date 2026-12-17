@@ -13,6 +13,8 @@ struct SessionFile: Sendable, Hashable {
 /// Parsing happens on this actor, never on the main actor.
 actor IncrementalFileCache<State: Sendable> {
     private struct Entry {
+        var identity: UInt64?
+        var boundary: Int?
         var offset: UInt64
         var size: UInt64
         var modificationDate: Date
@@ -32,21 +34,38 @@ actor IncrementalFileCache<State: Sendable> {
         fold: @Sendable (Data, inout State) -> Void
     ) throws -> State {
         var entry = entries[file.url]
-        if let existing = entry, file.size < existing.offset {
+        // Same-size rewrites, atomic replacements and truncate-then-grow
+        // must not reuse offsets from a different session.
+        let identity = (try? FileManager.default.attributesOfItem(atPath: file.url.path)[.systemFileNumber] as? NSNumber)?.uint64Value
+        if let existing = entry, existing.identity != identity || file.size < existing.size
+            || (file.size == existing.size && file.modificationDate != existing.modificationDate)
+            || (file.size > existing.size && existing.boundary != Self.boundary(in: file.url, at: existing.offset)) {
             entry = nil
         }
-        var current = entry ?? Entry(offset: 0, size: 0, modificationDate: .distantPast, state: initial())
+        var current = entry ?? Entry(identity: identity, boundary: nil, offset: 0, size: 0, modificationDate: .distantPast, state: initial())
 
         if current.size != file.size || current.modificationDate != file.modificationDate {
             var state = current.state
             let offset = try JSONLReader.forEachLine(in: file.url, from: current.offset) { line in
                 fold(line, &state)
             }
-            current = Entry(offset: offset, size: file.size, modificationDate: file.modificationDate, state: state)
+            current = Entry(identity: identity, boundary: Self.boundary(in: file.url, at: offset), offset: offset, size: file.size, modificationDate: file.modificationDate, state: state)
         }
         prune(&current.state)
         entries[file.url] = current
         return current.state
+    }
+
+    /// A small in-memory fingerprint of the last complete bytes. No session
+    /// contents are retained, even when an incomplete line follows them.
+    private static func boundary(in url: URL, at offset: UInt64) -> Int? {
+        guard offset > 0, let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        let count = min(offset, 256)
+        do {
+            try file.seek(toOffset: offset - count)
+            return try file.read(upToCount: Int(count))?.hashValue
+        } catch { return nil }
     }
 
     /// Forgets files that are no longer relevant, such as yesterday's sessions.

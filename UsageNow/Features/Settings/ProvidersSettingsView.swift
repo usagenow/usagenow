@@ -8,13 +8,10 @@ struct ProvidersSettingsView: View {
     @Bindable var preferences: ProviderPreferences
     var accountSets: AccountSets? = nil
     var accountStates: [ProviderState] = []
-    /// Reads whether a key is saved — the first account's (`nil`) or an
-    /// added one's; the key itself never reaches this view.
-    var hasAPIKey: (ProviderID, String?) -> Bool = { _, _ in false }
-    /// Saves a key, or removes it when `nil`.
-    var setAPIKey: (String?, ProviderID, String?) throws -> Void = { _, _, _ in }
-    /// Removes an added account and its key.
-    var removeAccount: (ProviderAccount) -> Void = { _ in }
+    var connections: ProviderConnections?
+    var setAPIKey: (String?, ProviderID, String?) async throws -> Void = { _, _, _ in }
+    var removeAccount: (ProviderAccount) async throws -> Void = { _ in }
+    @State private var removalFailed = false
 
     /// Whose key the key sheet edits.
     private struct KeyTarget: Identifiable {
@@ -34,8 +31,6 @@ struct ProvidersSettingsView: View {
         let screen = NSScreen.main?.visibleFrame.height ?? 800
         return min(640, max(380, screen - 200))
     }
-    /// Bumped after a save or removal, so key status is read again.
-    @State private var keyRevision = 0
     @State private var showsAccountSets = false
 
     var body: some View {
@@ -86,13 +81,15 @@ struct ProvidersSettingsView: View {
         // The list outgrew a laptop screen, so this tab scrolls within a
         // height that fits, unlike the others, which size to their content.
         .frame(height: Self.height)
+        .alert("Couldn’t remove the connection. Check Keychain access and try again.", isPresented: $removalFailed) {
+            Button("Done", role: .cancel) {}
+        }
         .sheet(isPresented: $showsAccountSets) {
             if let accountSets { AccountSetsSettingsView(sets: accountSets, states: accountStates) }
         }
         .sheet(item: $editingKey) { target in
             APIKeySheet(definition: target.definition, account: target.account) { key in
-                try setAPIKey(key, target.definition.id, target.account?.id)
-                keyRevision += 1
+                try await setAPIKey(key, target.definition.id, target.account?.id)
             }
         }
         .sheet(item: $renamingAccount) { account in
@@ -111,9 +108,8 @@ struct ProvidersSettingsView: View {
                     existingNames: preferences.accounts(for: definition.id).map(\.name)
                 ) { account, key in
                     // The key first, so the account's first reading finds it.
-                    if let key { try setAPIKey(key, definition.id, account.id) }
+                    if let key { try await setAPIKey(key, definition.id, account.id) }
                     preferences.addAccount(account)
-                    keyRevision += 1
                 }
             }
         }
@@ -130,6 +126,21 @@ struct ProvidersSettingsView: View {
                 Toggle(isOn: preferences.binding(for: definition.id)) {
                     ProviderRowLabel(definition: definition)
                 }
+                .disabled(connections?.pending.contains(definition.id) == true)
+            }
+            if let connections, connections.pending.contains(definition.id) {
+                if connections.removing.contains(definition.id) {
+                    ProgressView().controlSize(.small)
+                } else {
+                    HStack {
+                        Text("Couldn’t remove the connection. Check Keychain access and try again.")
+                            .font(.callout).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Retry") {
+                            Task { await connections.removeDisabled(definition.id, preferences: preferences) }
+                        }
+                    }
+                }
             }
             if definition.apiKey != nil, preferences.isEnabled(definition.id) {
                 apiKeyStatus(definition)
@@ -139,14 +150,14 @@ struct ProvidersSettingsView: View {
                     definition: definition,
                     kind: kind,
                     accounts: preferences.accounts(for: definition.id),
-                    hasKey: { hasAPIKey($0.provider, $0.id) },
-                    keyRevision: keyRevision,
+                    hasKey: { connections?.saved.contains(SourceKey(provider: $0.provider, account: $0.id)) == true },
                     onAdd: { addingAccountFor = definition },
                     onReplaceKey: { editingKey = KeyTarget(definition: definition, account: $0) },
                     onRename: { renamingAccount = $0 },
                     onRemove: { account in
-                        withAnimation(.snappy) { removeAccount(account) }
-                        keyRevision += 1
+                        Task {
+                            do { try await removeAccount(account) } catch { removalFailed = true }
+                        }
                     }
                 )
             }
@@ -173,22 +184,29 @@ extension ProvidersSettingsView {
     /// "API key saved" with Replace and Remove, or a button to add one.
     @ViewBuilder
     private func apiKeyStatus(_ definition: ProviderDefinition) -> some View {
-        let saved = { _ = keyRevision; return hasAPIKey(definition.id, nil) }()
+        let source = SourceKey(provider: definition.id)
+        let saved = connections?.saved.contains(source) == true
         HStack(spacing: 8) {
-            Label { Text(definition.apiKey?.statusTitle(saved: saved) ?? "Not connected") } icon: {
-                Image(systemName: saved ? "key.fill" : "key")
-            }
+            if let connections, connections.unreadable.contains(source) {
+                Text("Keychain unavailable").foregroundStyle(.secondary)
+                Button("Retry") { Task { await connections.refresh([source]) } }
+            } else {
+                Label { Text(definition.apiKey?.statusTitle(saved: saved) ?? "Not connected") } icon: {
+                    Image(systemName: saved ? "key.fill" : "key")
+                }
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Spacer(minLength: 8)
-            if saved {
-                Button("Replace…") { editingKey = KeyTarget(definition: definition) }
-                Button("Remove") {
-                    try? setAPIKey(nil, definition.id, nil)
-                    keyRevision += 1
+                Spacer(minLength: 8)
+                if saved {
+                    Button("Replace…") { editingKey = KeyTarget(definition: definition) }
+                    Button("Remove") {
+                        Task {
+                            do { try await setAPIKey(nil, definition.id, nil) } catch { removalFailed = true }
+                        }
+                    }
+                } else {
+                    Button("Connect…") { editingKey = KeyTarget(definition: definition) }
                 }
-            } else {
-                Button("Connect…") { editingKey = KeyTarget(definition: definition) }
             }
         }
         .controlSize(.small)
@@ -200,7 +218,7 @@ extension ProvidersSettingsView {
 struct APIKeySheet: View {
     let definition: ProviderDefinition
     var account: ProviderAccount?
-    let save: (String) throws -> Void
+    let save: (String) async throws -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""

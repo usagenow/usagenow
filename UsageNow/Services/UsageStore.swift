@@ -29,6 +29,7 @@ final class UsageStore {
     @ObservationIgnored private var order: [ProviderID]
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private var inFlightRefresh: Task<Void, Never>?
+    @ObservationIgnored private var inFlightSources = Set<SourceKey>()
     @ObservationIgnored private var credentialRevisions: [SourceKey: Int] = [:]
     @ObservationIgnored private let quotaHistory: QuotaHistory
 
@@ -38,7 +39,9 @@ final class UsageStore {
         let key = SourceKey(provider: provider, account: account)
         credentialRevisions[key, default: 0] += 1
         quotaHistory.remove(key)
-        update(key) { state in state = ProviderState(provider: state.provider, account: state.account) }
+        update(key) { state in
+            state = ProviderState(provider: state.provider, account: state.account, canRestoreWidgetReading: false)
+        }
     }
 
     /// - Parameters:
@@ -148,7 +151,8 @@ final class UsageStore {
         enabledProviders = enabled
         for index in states.indices where disabled.contains(states[index].provider) {
             quotaHistory.remove(states[index].id)
-            states[index] = ProviderState(provider: states[index].provider, account: states[index].account)
+            credentialRevisions[states[index].id, default: 0] += 1
+            states[index] = ProviderState(provider: states[index].provider, account: states[index].account, canRestoreWidgetReading: false)
         }
         guard !newlyEnabled.isEmpty else { return }
         await refresh(only: newlyEnabled)
@@ -178,14 +182,13 @@ final class UsageStore {
     }
 
     private func refresh(matching include: (any UsageProvider) -> Bool, isParticular: Bool, trigger: RefreshTrigger) async {
-        if let current = inFlightRefresh {
+        var requested = Set(providers.filter(include).map(\.sourceKey))
+        while let current = inFlightRefresh {
+            if !isParticular { requested.subtract(inFlightSources) }
             await current.value
-            if !isParticular { return }
-            while let next = inFlightRefresh {
-                await next.value
-            }
+            if requested.isEmpty { return }
         }
-        let targets = providers.filter { enabledProviders.contains($0.id) && include($0) }
+        let targets = providers.filter { enabledProviders.contains($0.id) && requested.contains($0.sourceKey) }
         guard !targets.isEmpty else {
             hasCompletedInitialLoad = true
             lastRefreshAt = now()
@@ -195,8 +198,10 @@ final class UsageStore {
         // clear as soon as it resumes.
         let task = Task {
             await performRefresh(of: targets, trigger: trigger)
+            inFlightSources.removeAll()
             inFlightRefresh = nil
         }
+        inFlightSources = Set(targets.map(\.sourceKey))
         inFlightRefresh = task
         await task.value
     }
@@ -248,6 +253,7 @@ final class UsageStore {
                 snapshot.account = state.account
                 if snapshot.status == .notAuthenticated { history.remove(id) }
                 state.quotaPaces = history.observe(snapshot, at: date)
+                state.canRestoreWidgetReading = false
                 state.snapshot = snapshot
                 state.failure = nil
             case .failure(let error) where error is CancellationError:

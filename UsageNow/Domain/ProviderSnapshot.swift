@@ -40,6 +40,8 @@ struct ProviderSnapshot: Sendable, Equatable, Identifiable {
     /// Public tool name/version for a local source (not an account label,
     /// plan or model). Never copied into telemetry or widget snapshots.
     var sourceLabel: String? = nil
+    /// Organization charges from a billing report, separate from token estimates.
+    var reportedCosts: ReportedCosts? = nil
 
     var id: SourceKey { SourceKey(provider: provider, account: account?.id) }
 
@@ -67,10 +69,25 @@ struct ProviderSnapshot: Sendable, Equatable, Identifiable {
         return windows.mostRelevant
     }
 
+    func mostCriticalWindow(at date: Date) -> UsageWindow? {
+        guard status == .available else { return nil }
+        return windows.asOf(date).mostRelevant
+    }
+
+    func observedAt(_ window: UsageWindow) -> Date {
+        window.observedAt ?? limitsUpdatedAt ?? updatedAt
+    }
+
+    func isCurrent(_ window: UsageWindow, at date: Date) -> Bool {
+        let age = date.timeIntervalSince(observedAt(window))
+        return age >= 0 && age <= Self.staleThreshold && (window.resetsAt ?? .distantFuture) > date
+    }
+
     /// The date the displayed data is as fresh as: the quota capture time
     /// when quota is shown, otherwise the snapshot time.
     var dataDate: Date {
-        windows.isEmpty ? updatedAt : (limitsUpdatedAt ?? updatedAt)
+        windows.filter { $0.usage != nil }.map { observedAt($0) }.min()
+            ?? (windows.isEmpty ? updatedAt : (limitsUpdatedAt ?? updatedAt))
     }
 
     func isStale(at now: Date, threshold: TimeInterval = staleThreshold) -> Bool {

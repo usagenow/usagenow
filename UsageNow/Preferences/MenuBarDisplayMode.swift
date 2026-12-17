@@ -80,14 +80,14 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
     ///
     /// - Parameter account: For a provider's mode, the added account to
     ///   show; `nil` for the provider's own.
-    func usage(in snapshots: [ProviderSnapshot], account: String? = nil) -> UsagePercentage? {
+    func usage(in snapshots: [ProviderSnapshot], account: String? = nil, at date: Date? = nil) -> UsagePercentage? {
         switch self {
         case .iconOnly:
             nil
         case .mostCriticalPercentage:
-            UsageSummary.mostCritical(in: snapshots)?.window.usage
+            UsageSummary.mostCritical(in: snapshots, at: date)?.window.usage
         default:
-            UsageSummary.mostCritical(in: snapshots.filter { $0.provider == requiredProvider && $0.account?.id == account })?.window.usage
+            UsageSummary.mostCritical(in: snapshots.filter { $0.provider == requiredProvider && $0.account?.id == account }, at: date)?.window.usage
         }
     }
 }

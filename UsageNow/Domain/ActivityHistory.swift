@@ -96,7 +96,7 @@ extension ActivityHistory {
     /// Token history from model responses, priced per day the same way as
     /// today's estimate.
     init(records: [ActivityRecord], period: ActivityPeriod, prices: ModelPriceTable = .bundled) {
-        let inPeriod = records.filter { $0.timestamp >= period.start }
+        let inPeriod = ActivityRecord.canonical(records.lazy.filter { $0.timestamp >= period.start })
         let byDay = Dictionary(grouping: inPeriod) { period.dayStart(for: $0.timestamp) }
         let days = period.dayStarts.map { start in
             let summary = ActivitySummary(records: byDay[start] ?? [], since: start, prices: prices)

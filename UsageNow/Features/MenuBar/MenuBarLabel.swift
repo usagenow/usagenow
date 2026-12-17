@@ -5,6 +5,7 @@ import SwiftUI
 struct MenuBarLabel: View {
     private static let hasIconAsset = NSImage(named: "MenuBarIcon") != nil
 
+    let clock: MenuBarClock
     let preferences: AppPreferences
     let store: UsageStore
     var accountSets: AccountSets? = nil
@@ -12,7 +13,7 @@ struct MenuBarLabel: View {
     var body: some View {
         let choice = accountSets?.menuBarChoice(fallback: preferences.menuBarChoice, states: store.states, enabled: store.enabledProviders) ?? preferences.menuBarChoice
         let snapshots = accountSets?.displaying(store.states, enabled: store.enabledProviders).compactMap(\.snapshot) ?? store.snapshots
-        if let usage = choice.mode.usage(in: snapshots, account: choice.account) {
+        if let usage = choice.mode.usage(in: snapshots, account: choice.account, at: clock.displayDate) {
             HStack(spacing: 3) {
                 icon
                 // Left or used, matching the popover. Set a size rather than

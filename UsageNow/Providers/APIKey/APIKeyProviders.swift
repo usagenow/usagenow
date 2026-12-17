@@ -7,6 +7,7 @@ struct APIKeyReading: Sendable, Equatable {
     var planName: String? = nil
     var quotaUnavailableReason: QuotaUnavailableReason? = nil
     var totals: [UsageTotal] = []
+    var reportedCosts: ReportedCosts?
 }
 
 /// A provider read through its official API with the person's own key.
@@ -44,14 +45,15 @@ struct APIKeyProvider: UsageProvider {
 
     func fetchSnapshot(trigger: RefreshTrigger) async throws -> ProviderSnapshot {
         let date = now()
-        guard let key = (try? keys.key(for: id, account: account?.id)) ?? nil, !key.isEmpty else {
+        guard let key = try keys.key(for: id, account: account?.id), !key.isEmpty else {
             return .notInstalled(id, at: date)
         }
         do {
             let reading = try await read(client, key)
             return ProviderSnapshot(provider: id, status: .available, planName: reading.planName,
                                     windows: reading.windows.asOf(date), quotaUnavailableReason: reading.quotaUnavailableReason,
-                                    balance: reading.balance, totals: reading.totals, updatedAt: date)
+                                    balance: reading.balance, totals: reading.totals, updatedAt: date,
+                                    reportedCosts: reading.reportedCosts)
         } catch APIKeyClient.Failure.rejectedKey {
             return .notAuthenticated(id, at: date)
         } catch APIKeyClient.Failure.permissionDenied {
@@ -90,6 +92,7 @@ struct APIKeyProvider: UsageProvider {
         case .elevenlabs: .elevenLabs(keys: keys, transport: transport)
         case .zai: .zai(keys: keys, transport: transport)
         case .minimax: .miniMax(keys: keys, transport: transport)
+        case .openAIAPI, .anthropicAPI: .organizationCosts(id, keys: keys, transport: transport)
         default: nil
         }
     }

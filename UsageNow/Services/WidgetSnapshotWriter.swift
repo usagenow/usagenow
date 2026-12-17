@@ -37,10 +37,15 @@ final class WidgetSnapshotWriter {
         style: UsageAmountStyle = .default,
         includesRecentDays: Bool = true,
         language: AppLanguage = .system,
+        privacyMode: Bool = false,
         followedSelectionIDs: [String]? = nil
     ) {
         guard let store else { return }
-        var snapshot = Self.makeSnapshot(states: states, enabledProviders: enabledProviders, generatedAt: now(), includesRecentDays: includesRecentDays)
+        // On launch individual providers finish at different times. Restore only
+        // the exact still-enabled identities that have not returned a result yet.
+        let previous = lastWritten ?? store.read()
+        var snapshot = Self.makeSnapshot(states: states, enabledProviders: enabledProviders, generatedAt: now(),
+                                         includesRecentDays: includesRecentDays, previous: previous, privacyMode: privacyMode)
         snapshot.usageAmountStyle = style
         snapshot.language = language.code
         snapshot.followedSelectionIDs = followedSelectionIDs
@@ -68,14 +73,33 @@ final class WidgetSnapshotWriter {
         states: [ProviderState],
         enabledProviders: Set<ProviderID>,
         generatedAt: Date,
-        includesRecentDays: Bool = true
+        includesRecentDays: Bool = true,
+        previous: WidgetSnapshot? = nil,
+        privacyMode: Bool = false
     ) -> WidgetSnapshot {
         guard !enabledProviders.isEmpty else {
             return WidgetSnapshot(generatedAt: generatedAt, state: .noProvidersEnabled)
         }
         let providers = states
-            .filter { enabledProviders.contains($0.provider) }
-            .compactMap { makeProviderSnapshot($0, includesRecentDays: includesRecentDays) }
+            .filter { enabledProviders.contains($0.provider) && !$0.provider.isOrganizationCostReport }
+            .map { $0.presented(privacyMode: privacyMode, among: states) }
+            .compactMap { state -> WidgetProviderSnapshot? in
+                if state.snapshot != nil { return makeProviderSnapshot(state, includesRecentDays: includesRecentDays) }
+                guard state.canRestoreWidgetReading, let previous,
+                      var saved = previous.providers.first(where: { $0.id == selectionID(for: state) && $0.provider == state.provider })
+                else { return nil }
+                saved.updatedAt = saved.updatedAt ?? previous.generatedAt
+                saved.activityDay = saved.activityDay ?? Calendar.current.startOfDay(for: previous.generatedAt)
+                saved.accountName = state.account?.name
+                if privacyMode {
+                    saved.planName = nil
+                    saved.creditsToday = nil
+                    saved.totals = nil
+                    saved.recentDays = nil
+                }
+                if !includesRecentDays { saved.recentDays = nil }
+                return saved
+            }
         return WidgetSnapshot(
             generatedAt: generatedAt,
             state: providers.isEmpty ? .noProvidersDetected : .providers(providers)
@@ -94,6 +118,7 @@ final class WidgetSnapshotWriter {
             modelName: snapshot.recentModel,
             // A window known only to have reset has nothing to show at a glance.
             windows: snapshot.windows.filter { $0.usage != nil || ($0.resetsAt ?? .distantFuture) > snapshot.updatedAt },
+            activityDay: Calendar.current.startOfDay(for: snapshot.updatedAt),
             tokensToday: snapshot.activity.tokensToday,
             requestsToday: snapshot.activity.requestsToday,
             creditsToday: snapshot.activity.creditsToday,

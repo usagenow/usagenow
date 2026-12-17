@@ -58,15 +58,25 @@ struct DiagnosticReportTests {
             states: [claude], order: [.claudeCode], enabled: [.claudeCode],
             hasAPIKey: { _ in false }, settings: settings, environment: environment, now: now
         )
-        #expect(report.contains("~/.claude/projects/x.jsonl"))
+        #expect(!report.contains("x.jsonl"))
         #expect(!report.contains("jane"))
         #expect(!report.contains("AbCdEfGhIjKlMnOpQrStUvWxYz"))
-        #expect(report.contains("<email>"))
-        #expect(report.contains("<redacted>"))
+        #expect(report.contains("provider unavailable"))
+        #expect(!report.contains("example.com"))
     }
 
-    @Test func otherUsersFoldersAreHiddenToo() {
-        #expect(DiagnosticReport.sanitized("at /Users/bob/Library", homeDirectory: "/Users/jane") == "at /Users/…/Library")
+    @Test func externalPathsAndProviderLabelsNeverEnterTheReport() {
+        let reading = ProviderSnapshot(provider: .codex, status: .available,
+            planName: "PrivateTeam", windows: [UsageWindow(kind: .weekly, scope: "TeamZ",
+                usage: UsagePercentage(percent: 42), resetsAt: nil)], updatedAt: now)
+        for message in ["file:///Users/other/ProjectZ/test.json", "/Volumes/Work Folder/ProjectZ"] {
+            let state = ProviderState(provider: .codex, snapshot: reading, failure: RefreshFailure(message: message, date: now))
+            let report = DiagnosticReport.make(states: [state], order: [.codex], enabled: [.codex],
+                hasAPIKey: { _ in false }, settings: settings, environment: environment, now: now)
+            #expect(!report.contains("ProjectZ"))
+            #expect(!report.contains("PrivateTeam"))
+            #expect(!report.contains("TeamZ"))
+        }
     }
 
     @Test func agesAreRelative() {

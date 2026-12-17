@@ -2,6 +2,20 @@
 
 What's New in French: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.3.0
+
+### Added
+
+- Chaque icône propose six affichages, dont les deux limites et le temps avant réinitialisation.
+- La vue d’ensemble compare les semaines et affiche la moyenne quotidienne, le jour le plus actif, le modèle le plus utilisé et un calendrier sur 30 jours.
+- Le mode privé masque les noms des comptes et des groupes, les forfaits et les dépenses. Il suspend les notifications. Cinq actions sont disponibles dans Raccourcis.
+- OpenAI API et Anthropic API affichent les dépenses déclarées de l’organisation en USD séparément des estimations locales.
+
+### Fixed
+
+- La barre des menus, le widget et la vue d’ensemble concordent après la réinitialisation des limites. Le widget conserve ses données pendant le chargement des comptes.
+- Claude Code reconnaît les sessions renouvelées. Les doublons à minuit sont écartés et les chemins de fichiers sont exclus des rapports de diagnostic.
+
 ## 1.2.0
 
 ### Added

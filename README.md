@@ -2,7 +2,7 @@
 
 # UsageNow
 
-**AI coding usage tracker for macOS.** Monitor usage, limits, reset times, and activity across Codex, Claude Code, Gemini CLI, Antigravity, Kiro, Warp, OpenCode, Qoder, Qwen Code, Cline, Grok Build, Mistral Vibe, and Windsurf — plus explicit connections for DeepSeek, Kimi, OpenRouter, Ollama Cloud, Cursor, GitHub Copilot, Perplexity, ElevenLabs, and Z.ai — from the menu bar.
+**AI coding usage tracker for macOS.** Monitor usage, limits, reset times, and activity across Codex, Claude Code, Gemini CLI, Antigravity, Kiro, Warp, OpenCode, Qoder, Qwen Code, Cline, Grok Build, Mistral Vibe, Windsurf, and JetBrains AI — plus explicit connections for DeepSeek, Kimi, OpenRouter, Ollama Cloud, Cursor, GitHub Copilot, Perplexity, ElevenLabs, Z.ai, MiniMax, OpenAI API, and Anthropic API — from the menu bar.
 
 *See what's left. Keep building.*
 
@@ -15,6 +15,14 @@ Download the disk image from [usagenow.com](https://usagenow.com) or the [releas
 A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cask.rb)), but not submitted yet: Homebrew accepts a new cask only once the upstream repository is 30 days old and has 30 forks, 30 watchers, or 75 stars.
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
+
+## New in 1.3.0
+
+- **Settings › Menu Bar › Provider icons** remembers the display mode for each selected account. Choose Automatic, 5-hour, Weekly, 5h + weekly, Time until reset or Icon only. In the paired view the five-hour amount comes first. A dash means that limit is unknown. Billing-only connections have no quota to display.
+- **Overview** compares the last seven calendar days, including today, with the previous seven. Missing days or a zero baseline suppress the percentage change. The daily average uses recorded days. The busiest day and top model follow the selected period. Expand Last 30 days to see daily activity.
+- **Privacy Mode** is available from the eye in the popover and Settings › Privacy. It hides account and set names, plans, balances, costs and credit amounts. Percentages stay visible. Settings that reveal private details are hidden and alerts pause. The underlying readings remain available when you turn the mode off. WidgetKit can take time to replace a previously rendered widget.
+- **Apple Shortcuts** offers Get remaining usage (0–100), Get reset time (date), Switch account set, Open Overview and Refresh usage. Finish setup first. Limit queries use the chosen account and fail on expired or stale readings. Refresh usage runs the normal manual refresh.
+- **OpenAI API and Anthropic API** are optional, separate organization expense reports. Their USD amounts use UTC calendar days and may lag activity. Local session estimates remain separate. See [credential requirements](docs/provider-connections.md).
 
 ## New in 1.2.0
 
@@ -69,6 +77,8 @@ UsageNow reads what each tool already keeps on your Mac and the usage services y
 | Mistral Vibe | — | tokens, models, estimated cost, 30 days by session start | `~/.vibe/logs/session` |
 | Windsurf | daily and weekly limits, or billing-cycle credits on older plans | — | Windsurf's cached plan in its local database, read-only |
 | JetBrains AI (0.9.0) | monthly AI Assistant quota, or total allowance when monthly counters are absent; reported refill only | — | experimental, local quota XML and bounded quota events from the same IDE's log; live subscription validation pending |
+| OpenAI API | — | reported organization spend in USD | OpenAI organization Costs API, Admin key |
+| Anthropic API | — | reported organization API spend in USD | Claude Analytics cost report, organization key |
 | DeepSeek, Kimi, OpenRouter | balance and spending; OpenRouter's key limit | — | the official API, with your key |
 | Ollama Cloud | ✓ session and weekly, experimental | — | `ollama.com`, with your key |
 | Cursor | reported personal plan allowance; no team-wide analytics | — | experimental `cursor.com/api/usage-summary`, with your web session |
@@ -78,7 +88,7 @@ UsageNow reads what each tool already keeps on your Mac and the usage services y
 | Z.ai | Coding Plan quota windows and MCP allowance | — | experimental global `api.z.ai` endpoint, with your key |
 | MiniMax (1.1.0 candidate) | global M Plan windows and reported resets | — | official `www.minimax.io/v1/token_plan/remains`, with an explicitly supplied subscription key; live account validation pending |
 
-The five connections above are new in **0.8.0** and off by default.
+All connections that need an explicit key or session are off by default.
 Enable one under **Settings › Providers › Connect**. For Cursor and Perplexity,
 **Sign In** opens the official website in an isolated, temporary window. After
 **Connect**, press **Check and Save** (or **Check and Add Account**). Only the selected session cookie
@@ -121,7 +131,7 @@ as today's activity unless the source explicitly reports that period.
 - **In your language.** English, German, Spanish, French, Portuguese, Russian, Hebrew, Japanese, Korean, Dutch, Kazakh, Uzbek and Turkish — thirteen languages in 1.0.0. Choose in Settings › General, or follow macOS. Uzbek copy uses the requested Ö, Ğ, Ş and Ç spelling. Widgets and What's New follow the same language.
 - **What's New** in Settings › About: every version's changes, shipped inside the app.
 - **Any account in the menu bar.** Settings › Menu Bar can show an added account, such as "Codex · Work", instead of the first one.
-- **Report a Problem.** Shows you the whole diagnostic report first — versions, screens, settings, what each provider shows, never names, paths, keys, or prompts — and opens a prefilled GitHub issue or email.
+- **Report a Problem.** Shows you the whole diagnostic report first — versions, screens, settings, what each provider shows, never names, paths, keys, or prompts — and lets you copy it into a blank GitHub issue or open a draft in your mail app.
 - **Local-first.** Your usage data stays on your Mac.
 - **Updates itself**, and only from a signed release.
 - **Open source** under the MIT License.

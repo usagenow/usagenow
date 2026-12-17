@@ -39,7 +39,10 @@ struct UsageNowApp: App {
         let appState = isTesting
             ? AppState(providers: [], widgetSnapshots: WidgetSnapshotWriter(store: nil))
             : AppState.live()
-        if !isTesting { appState.start() }
+        if !isTesting {
+            UsageShortcutRuntime.state = appState
+            appState.start()
+        }
         _appState = State(initialValue: appState)
     }
 
@@ -47,7 +50,7 @@ struct UsageNowApp: App {
         MenuBarExtra(isInserted: Binding(get: { providerSources.isEmpty }, set: { _ in })) {
             menuBarContent()
         } label: {
-            MenuBarLabel(preferences: appState.preferences, store: appState.store, accountSets: appState.accountSets)
+            MenuBarLabel(clock: appState.menuBarClock, preferences: appState.preferences, store: appState.store, accountSets: appState.accountSets)
                 .background(SettingsOpener(capture: { appState.openSettings = $0 }, captureOverview: { appState.openOverview = $0 }, needsSetup: appState.firstRun.needsSetup))
         }
         .menuBarExtraStyle(.window)
@@ -60,7 +63,7 @@ struct UsageNowApp: App {
         providerMenuBarExtra(slot: 3)
 
         Window("Overview", id: "overview") {
-            OverviewView(store: appState.store, accountSets: appState.accountSets)
+            OverviewView(store: appState.store, accountSets: appState.accountSets, privacyMode: appState.preferences.privacyMode)
                 .appLanguage(appState.preferences.languageAtLaunch)
                 .environment(\.usageAmountStyle, appState.preferences.usageAmountStyle)
         }
@@ -91,9 +94,9 @@ struct UsageNowApp: App {
                 accountSets: appState.accountSets,
                 hotKey: appState.hotKey,
                 retryLimits: { appState.retryLimits(for: $0) },
-                hasAPIKey: { appState.apiKeys.hasKey(for: $0, account: $1) },
-                setAPIKey: { try appState.setAPIKey($0, for: $1, account: $2) },
-                removeAccount: { appState.removeAccount($0) },
+                connections: appState.connections,
+                setAPIKey: { try await appState.setAPIKey($0, for: $1, account: $2) },
+                removeAccount: { try await appState.removeAccount($0) },
                 navigation: appState.settingsNavigation
             )
             .appLanguage(appState.preferences.languageAtLaunch)
@@ -132,7 +135,7 @@ struct UsageNowApp: App {
     }
 
     private func menuBarContent(focusedSource: SourceKey? = nil) -> some View {
-        MenuBarContentView(store: appState.store, serviceHealth: appState.serviceHealth,
+        MenuBarContentView(store: appState.store, preferences: appState.preferences, serviceHealth: appState.serviceHealth,
             navigation: appState.settingsNavigation, accountSets: appState.accountSets, focusedSource: focusedSource)
             .appLanguage(appState.preferences.languageAtLaunch)
             .environment(\.usageAmountStyle, appState.preferences.usageAmountStyle)

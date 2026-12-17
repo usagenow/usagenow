@@ -11,8 +11,10 @@ struct ProviderMenuBarLabel: View {
 
     var body: some View {
         if let state = store.states.first(where: { $0.id == source }) {
-            ProviderMenuBarReadingLabel(reading: ProviderMenuBarReading(state: state, at: clock.now),
-                style: preferences.usageAmountStyle, now: clock.now)
+            let now = clock.displayDate
+            let visible = state.presented(privacyMode: preferences.privacyMode, among: store.states)
+            ProviderMenuBarReadingLabel(reading: ProviderMenuBarReading(state: visible, at: now, mode: preferences.menuBarItems.mode(for: source)),
+                style: preferences.usageAmountStyle, now: now)
         }
     }
 }
@@ -25,10 +27,12 @@ struct ProviderMenuBarReadingLabel: View {
     var body: some View {
         HStack(spacing: 3) {
             ProviderMenuBarIcon(provider: reading.source.provider)
-            Text(verbatim: reading.usage.map(style.percent) ?? UsageFormatter.placeholder)
-                .font(.system(size: 11.5, weight: .medium))
-                .monospacedDigit()
-            if reading.isStale {
+            if let text = reading.text(style: style, at: now) {
+                Text(verbatim: text)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .monospacedDigit()
+            }
+            if reading.mode != .icon && reading.isStale {
                 Image(systemName: "clock").font(.system(size: 8))
             }
         }
@@ -39,13 +43,15 @@ struct ProviderMenuBarReadingLabel: View {
 
     private var detail: String {
         var parts = [reading.displayName]
-        if let window = reading.window, let usage = window.usage {
+        let windows = [reading.window, reading.secondary].compactMap { $0 }
+        for window in windows {
             parts.append(window.accessibilityTitle)
-            parts.append(style.accessibilityDescription(usage))
+            if let usage = window.usage { parts.append(style.accessibilityDescription(usage)) }
             if let reset = window.resetsAt {
                 parts.append(ResetTimeFormatter().accessibleResetDescription(for: reset, now: now))
             }
-        } else {
+        }
+        if windows.isEmpty && !reading.source.provider.isOrganizationCostReport {
             parts.append(String(localized: "Usage limits unavailable"))
         }
         if reading.isStale {

@@ -82,6 +82,7 @@ actor NetworkTelemetryClient: TelemetryClient {
             return
         }
 
+        guard await isSharingEnabled() else { return }
         let payload = TelemetryPayload(event: event, installationID: installationID, environment: environment, date: now())
         var request = URLRequest(url: endpoint, timeoutInterval: Self.timeout)
         request.httpMethod = "POST"

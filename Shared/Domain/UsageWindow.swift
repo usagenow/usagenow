@@ -76,6 +76,8 @@ struct UsageWindow: Sendable, Equatable, Identifiable, Codable {
     var usage: UsagePercentage?
     /// When the window resets, or `nil` if unknown.
     var resetsAt: Date?
+    /// Present when a window has its own observation time (e.g. a local limit hit).
+    var observedAt: Date? = nil
 
     var id: String { "\(kind == .monthly ? "monthly" : kind == .allowance ? "allowance" : String(kind.durationMinutes))|\(scope ?? "")" }
 }

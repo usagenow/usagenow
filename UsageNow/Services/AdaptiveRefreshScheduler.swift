@@ -39,6 +39,9 @@ struct AdaptiveRefreshPolicy {
     }
 
     private(set) var records: [SourceKey: Record] = [:]
+    private static let localOnly: Set<ProviderID> = [
+        .gemini, .kiro, .warp, .opencode, .qoder, .qwen, .cline, .grok, .mistral, .windsurf, .jetbrains
+    ]
     static let minimumInterval: TimeInterval = 300
     static let maximumInterval: TimeInterval = 1800
 
@@ -60,8 +63,9 @@ struct AdaptiveRefreshPolicy {
 
     func dueSources(_ states: [ProviderState], enabled: Set<ProviderID>, at now: Date,
                     conditions: Conditions, afterWake: Bool = false) -> Set<SourceKey> {
-        guard conditions.online else { return [] }
         return Set(states.filter { state in
+            // Only sources that never need an online client are eligible offline.
+            if !conditions.online && !Self.localOnly.contains(state.provider) { return false }
             guard enabled.contains(state.provider), !state.isRefreshing else { return false }
             if let retry = state.failure?.retryAt, retry > now { return false }
             guard let record = records[state.id] else { return true }

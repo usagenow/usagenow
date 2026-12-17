@@ -10,6 +10,9 @@ struct ProviderState: Sendable, Equatable, Identifiable {
     /// Set when the latest refresh attempt failed.
     var failure: RefreshFailure?
     var isRefreshing = false
+    var isMasked = false
+    /// A credential change or disable must never revive data from the prior launch.
+    var canRestoreWidgetReading = true
     var quotaPaces: [QuotaPace] = []
     /// Completion time of this source's attempt, separate from the capture
     /// time of cached data and from another source finishing its request.

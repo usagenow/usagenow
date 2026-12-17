@@ -22,6 +22,26 @@ struct ActivityRecord: Sendable, Equatable {
     /// the price table: it's the tool's own figure for the models it ran.
     var cost: Decimal? = nil
 
+    /// A streamed response belongs to one calendar day. Keep the earliest
+    /// observation across files before grouping or filtering by day.
+    static func canonical(_ records: some Sequence<ActivityRecord>) -> [ActivityRecord] {
+        var positions: [String: Int] = [:]
+        var result: [ActivityRecord] = []
+        for record in records {
+            if let i = positions[record.key] {
+                let existing = result[i]
+                if record.timestamp < existing.timestamp ||
+                    (record.timestamp == existing.timestamp && record.tokens > existing.tokens) {
+                    result[i] = record
+                }
+            } else {
+                positions[record.key] = result.count
+                result.append(record)
+            }
+        }
+        return result
+    }
+
     /// Everything billed as input: fresh tokens plus cache writes and reads.
     var inputTokens: Int64? {
         guard let breakdown else { return nil }

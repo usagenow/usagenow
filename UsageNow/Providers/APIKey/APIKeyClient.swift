@@ -55,6 +55,10 @@ struct APIKeyClient: Sendable {
         switch connection.authentication {
         case .bearer:
             request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        case .anthropicAdmin:
+            request.setValue(key, forHTTPHeaderField: "x-api-key")
+            request.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
+            request.setValue("analytics-usage-cost-2026-08-24", forHTTPHeaderField: "anthropic-beta")
         case .elevenLabs:
             request.setValue(key, forHTTPHeaderField: "xi-api-key")
         case .githubToken:
@@ -84,6 +88,8 @@ struct APIKeyClient: Sendable {
             let until = await cooldown.record(host: connection.host, credential: normalizedCredential,
                                               retryAfter: response.value(forHTTPHeaderField: "Retry-After"))
             throw Failure.rateLimited(until: until)
+        case 403 where connection.host == "api.openai.com" || connection.authentication == .anthropicAdmin:
+            throw Failure.permissionDenied
         case 401, 403:
             if connection.authentication == .elevenLabs,
                let error = try? JSONDecoder().decode(ProviderAccessError.self, from: data),
@@ -178,7 +184,7 @@ final class APIKeyTransport: HTTPTransport, Sendable {
 
 /// Answers every redirect with "don't follow", so a key's header can't be
 /// carried to another host.
-private final class RedirectRefusal: NSObject, URLSessionTaskDelegate, Sendable {
+final class RedirectRefusal: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(
         _ session: URLSession,
         task: URLSessionTask,

@@ -15,13 +15,21 @@ enum AntigravityQuotaParser {
         guard let groups = summary["groups"] as? [[String: Any]] else { return nil }
 
         var windows: [UsageWindow] = []
+        var hasUnrecognizedBuckets = false
         for group in groups {
             let scope = scopeName(group["displayName"] as? String)
-            for bucket in group["buckets"] as? [[String: Any]] ?? [] {
+            guard let buckets = group["buckets"] as? [[String: Any]] else {
+                hasUnrecognizedBuckets = true
+                continue
+            }
+            for bucket in buckets {
                 guard (bucket["disabled"] as? Bool) != true else { continue }
                 let remaining = bucket["remaining"] as? [String: Any] ?? [:]
                 guard let fraction = number(bucket["remainingFraction"] ?? remaining["remainingFraction"]),
-                      let kind = kind(for: [bucket["bucketId"], bucket["displayName"]].compactMap { $0 as? String }.joined(separator: " ")) else { continue }
+                      fraction.isFinite, let kind = kind(for: [bucket["bucketId"], bucket["displayName"]].compactMap { $0 as? String }.joined(separator: " ")) else {
+                    hasUnrecognizedBuckets = true
+                    continue
+                }
                 windows.append(UsageWindow(
                     kind: kind,
                     scope: scope,
@@ -30,6 +38,7 @@ enum AntigravityQuotaParser {
                 ))
             }
         }
+        if windows.isEmpty && hasUnrecognizedBuckets { return nil }
         return windows.sortedForDisplay()
     }
 
@@ -45,7 +54,7 @@ enum AntigravityQuotaParser {
         let lowered = text.lowercased()
         if lowered.contains("week") { return .weekly }
         if lowered.contains("daily") || lowered.contains("24h") { return UsageWindowKind(durationMinutes: 24 * 60) }
-        if let hours = firstNumber(in: lowered, before: ["-hour", " hour", "hour", "h"]) { return UsageWindowKind(durationMinutes: hours * 60) }
+        if let hours = firstNumber(in: lowered, before: ["-hour", " hour", "hour", "h"]), hours <= Int.max / 60 { return UsageWindowKind(durationMinutes: hours * 60) }
         return nil
     }
 

@@ -5,12 +5,42 @@ enum MenuBarLayout: String, Codable, CaseIterable, Sendable {
     case providers
 }
 
+enum ProviderIconMode: String, Codable, CaseIterable, Sendable {
+    case automatic, fiveHour, weekly, both, reset, icon
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .automatic: "Automatic"
+        case .fiveHour: "5-hour"
+        case .weekly: "Weekly"
+        case .both: "5h + weekly"
+        case .reset: "Time until reset"
+        case .icon: "Icon only"
+        }
+    }
+}
+
 /// Display choices only. Every item reads the existing store; adding an icon
 /// never starts another provider, refresh timer, or credential lookup.
 struct MenuBarItemsConfiguration: Codable, Equatable, Sendable {
     static let maximumItems = 4
     var layout: MenuBarLayout = .usageNow
     private(set) var sources: [SourceKey] = []
+
+    // Optional for compatibility with existing 1.1 and 1.2 selections.
+    private var modes: [String: ProviderIconMode]?
+
+    func mode(for source: SourceKey) -> ProviderIconMode {
+        if source.provider.isOrganizationCostReport { return .icon }
+        return modes?[source.description] ?? .automatic
+    }
+
+    mutating func setMode(_ mode: ProviderIconMode, for source: SourceKey) {
+        guard sources.contains(source), !source.provider.isOrganizationCostReport else { return }
+        var updated = modes ?? [:]
+        updated[source.description] = mode == .automatic ? nil : mode
+        modes = updated.isEmpty ? nil : updated
+    }
 
     init(layout: MenuBarLayout = .usageNow, sources: [SourceKey] = []) {
         self.layout = layout
@@ -21,7 +51,9 @@ struct MenuBarItemsConfiguration: Codable, Equatable, Sendable {
     func validated(against accounts: [ProviderAccount]) -> Self {
         let valid = Set(ProviderCatalog.available.map { SourceKey(provider: $0.id) }
             + accounts.map { SourceKey(provider: $0.provider, account: $0.id) })
-        return Self(layout: layout, sources: sources.filter { valid.contains($0) })
+        var clean = Self(layout: layout, sources: sources.filter { valid.contains($0) })
+        for source in clean.sources { clean.setMode(mode(for: source), for: source) }
+        return clean
     }
 
     mutating func select(_ source: SourceKey, included: Bool) {
@@ -29,6 +61,7 @@ struct MenuBarItemsConfiguration: Codable, Equatable, Sendable {
             guard sources.count < Self.maximumItems, !sources.contains(source) else { return }
             sources.append(source)
         } else {
+            setMode(.automatic, for: source)
             sources.removeAll { $0 == source }
         }
     }
@@ -64,14 +97,49 @@ struct ProviderMenuBarReading: Equatable, Sendable {
     let isStale: Bool
     let updatedAt: Date?
 
-    init(state: ProviderState, at now: Date) {
+    let mode: ProviderIconMode
+    let secondary: UsageWindow?
+
+    init(state: ProviderState, at now: Date, mode: ProviderIconMode = .automatic) {
+        self.mode = mode
         source = state.id
         displayName = state.displayName
         let snapshot = state.snapshot
         let valid = snapshot?.status == .available && (snapshot?.dataDate ?? .distantFuture) <= now
-        window = valid ? snapshot?.windows.asOf(now).mostRelevant : nil
-        isStale = state.failure != nil || (snapshot?.isStale(at: now) ?? false)
-        updatedAt = snapshot?.dataDate
+        let windows = valid ? (snapshot?.windows.asOf(now) ?? []) : []
+        func preferred(_ kind: UsageWindowKind) -> UsageWindow? {
+            let options = windows.filter { $0.kind == kind }
+            // A scoped value must never replace a known, reset overall limit.
+            if let overall = options.first(where: { $0.scope == nil }) {
+                return overall.usage == nil ? nil : overall
+            }
+            return options.mostRelevant
+        }
+        switch mode {
+        case .fiveHour, .both: window = preferred(.fiveHour)
+        case .weekly: window = preferred(.weekly)
+        case .reset:
+            let timed = windows.filter { ($0.resetsAt ?? .distantPast) > now }
+            window = timed.mostRelevant ?? timed.min { ($0.resetsAt ?? .distantFuture) < ($1.resetsAt ?? .distantFuture) }
+        case .automatic, .icon: window = windows.mostRelevant
+        }
+        secondary = mode == .both ? preferred(.weekly) : nil
+        let visible = [window, secondary].compactMap { $0 }
+        updatedAt = visible.compactMap { snapshot?.observedAt($0) }.min() ?? snapshot?.dataDate
+        isStale = state.failure != nil || (visible.isEmpty ? (snapshot?.isStale(at: now) ?? false)
+            : visible.contains { snapshot?.isCurrent($0, at: now) != true })
+    }
+
+    func text(style: UsageAmountStyle, at now: Date) -> String? {
+        let first = usage.map(style.percent) ?? UsageFormatter.placeholder
+        switch mode {
+        case .icon: return nil
+        case .reset:
+            guard let reset = window?.resetsAt, reset > now else { return UsageFormatter.placeholder }
+            return ResetTimeFormatter().countdown(from: now, to: reset)
+        case .both: return first + " · " + (secondary?.usage.map(style.percent) ?? UsageFormatter.placeholder)
+        default: return first
+        }
     }
 
     var usage: UsagePercentage? { window?.usage }

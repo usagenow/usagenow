@@ -2,6 +2,20 @@
 
 What's New in Portuguese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.3.0
+
+### Added
+
+- Escolha entre seis modos por ícone, incluindo os dois limites e o tempo até a redefinição.
+- A visão geral compara semanas e mostra a média diária, o dia mais ativo, o modelo mais usado e um calendário de 30 dias.
+- O modo de privacidade oculta nomes de contas e grupos, planos e gastos e pausa as notificações. Há cinco ações no app Atalhos.
+- OpenAI API e Anthropic API mostram os gastos da organização em USD separados das estimativas locais.
+
+### Fixed
+
+- A barra de menus, o widget e a visão geral mostram os mesmos valores após a redefinição dos limites. O widget mantém os dados enquanto as contas são carregadas.
+- O Claude Code reconhece sessões renovadas. A atividade à meia-noite é contada uma única vez. Os relatórios de diagnóstico omitem caminhos de arquivos.
+
 ## 1.2.0
 
 ### Added

@@ -20,6 +20,24 @@ final class TelemetryReporter {
     private let environment: TelemetryEnvironment
     private let now: () -> Date
     private let calendar: Calendar
+    private var consentGeneration = 0
+    private static let pendingReset = "telemetry.pendingIdentityReset"
+
+    private func readyToReport() -> Bool {
+        guard preferences.isSharingEnabled else { return false }
+        if defaults.bool(forKey: Self.pendingReset) { resetIdentity() }
+        return !defaults.bool(forKey: Self.pendingReset)
+    }
+
+    private func resetIdentity() {
+        defaults.set(true, forKey: Self.pendingReset)
+        do {
+            try identity.reset()
+            defaults.removeObject(forKey: Self.pendingReset)
+        } catch {
+            // Fail closed. Never resume sharing with the previous installation ID.
+        }
+    }
 
     init(
         client: any TelemetryClient,
@@ -41,7 +59,8 @@ final class TelemetryReporter {
 
     /// Call at launch and whenever the popover opens.
     func appDidBecomeActive() async {
-        guard preferences.isSharingEnabled else { return }
+        guard readyToReport() else { return }
+        let generation = consentGeneration
 
         // Bookkeeping is written before awaiting so overlapping calls can't double-report.
         let version = "\(environment.appVersion) (\(environment.build))"
@@ -53,6 +72,7 @@ final class TelemetryReporter {
         default: break
         }
 
+        guard generation == consentGeneration, preferences.isSharingEnabled else { return }
         let components = calendar.dateComponents([.year, .month, .day], from: now())
         let day = String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
         if defaults.string(forKey: Key.lastActiveDay) != day {
@@ -63,9 +83,12 @@ final class TelemetryReporter {
 
     /// Reports each installed provider once per installation identity.
     func providersDetected(_ providers: Set<ProviderID>) async {
-        guard preferences.isSharingEnabled else { return }
-        var reported = Set(defaults.stringArray(forKey: Key.reportedProviders) ?? [])
-        for provider in providers.sorted() where !reported.contains(provider.rawValue) {
+        guard readyToReport() else { return }
+        let generation = consentGeneration
+        for provider in providers.sorted() {
+            guard generation == consentGeneration, preferences.isSharingEnabled else { return }
+            var reported = Set(defaults.stringArray(forKey: Key.reportedProviders) ?? [])
+            guard !reported.contains(provider.rawValue) else { continue }
             guard let event = TelemetryEvent.detected(provider) else { continue }
             reported.insert(provider.rawValue)
             defaults.set(Array(reported).sorted(), forKey: Key.reportedProviders)
@@ -76,11 +99,14 @@ final class TelemetryReporter {
     /// Opting out deletes the identity and bookkeeping, so opting back in
     /// starts over as a new, unlinked installation.
     func sharingDidChange(detectedProviders: Set<ProviderID>) async {
+        consentGeneration &+= 1
         if preferences.isSharingEnabled {
+            let generation = consentGeneration
             await appDidBecomeActive()
+            guard generation == consentGeneration else { return }
             await providersDetected(detectedProviders)
         } else {
-            try? identity.reset()
+            resetIdentity()
             for key in [Key.lastReportedVersion, Key.lastActiveDay, Key.reportedProviders] {
                 defaults.removeObject(forKey: key)
             }

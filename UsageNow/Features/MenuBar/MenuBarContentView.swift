@@ -8,6 +8,8 @@ struct MenuBarContentView: View {
     private static let clockInterval: TimeInterval = 15
 
     let store: UsageStore
+    var preferences: AppPreferences? = nil
+    private var privacyMode: Bool { preferences?.privacyMode == true }
     var serviceHealth: ServiceHealthStore? = nil
     var navigation = SettingsNavigation()
     var accountSets: AccountSets? = nil
@@ -33,8 +35,17 @@ struct MenuBarContentView: View {
                     onOpenSettings: { showSettings(.general) }
                 )
                 HStack {
-                    if let accountSets { AccountSetsPicker(sets: accountSets).controlSize(.small) }
+                    if let accountSets { AccountSetsPicker(sets: accountSets, privacyMode: privacyMode).controlSize(.small) }
                     Spacer()
+                    if let preferences {
+                        Button { preferences.privacyMode.toggle() } label: {
+                            Image(systemName: privacyMode ? "eye.slash.fill" : "eye")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Privacy Mode")
+                        .accessibilityAddTraits(privacyMode ? .isSelected : [])
+                        .help("Privacy Mode")
+                    }
                     Button("Overview") {
                         NSApplication.shared.activate()
                         if let openOverviewOverride { openOverviewOverride() } else { openWindow(id: "overview") }
@@ -84,7 +95,8 @@ struct MenuBarContentView: View {
                         }.padding(24)
                     }
                     ForEach(states) { state in
-                        ProviderUsageView(state: state, now: now, serviceHealth: serviceHealth?.readings[state.provider]) {
+                        ProviderUsageView(state: state.presented(privacyMode: privacyMode, among: store.states),
+                                          now: now, serviceHealth: serviceHealth?.readings[state.provider]) {
                             Task { await store.refresh(only: [state.provider], trigger: .manual) }
                         }
                         if state.id != states.last?.id {

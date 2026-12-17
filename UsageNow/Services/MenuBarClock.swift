@@ -19,6 +19,10 @@ final class MenuBarClock {
 
     var isRunning: Bool { task != nil }
 
+    /// Observing the tick invalidates the label on a reset. When the store
+    /// changes between ticks, a fresh reading must already be visible.
+    var displayDate: Date { max(now, .now) }
+
     func setActive(_ active: Bool) {
         guard active else {
             task?.cancel()

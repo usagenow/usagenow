@@ -2,10 +2,12 @@ import SwiftUI
 
 struct AccountSetsPicker: View {
     @Bindable var sets: AccountSets
+    var privacyMode = false
+
     var body: some View {
         Picker("Account set", selection: $sets.selectedID) {
             Text("All accounts").tag(AccountSets.allID)
-            ForEach(sets.sets) { set in Text(verbatim: set.title).tag(set.id) }
+            ForEach(sets.sets) { set in Text(verbatim: sets.displayTitle(for: set, privacyMode: privacyMode)).tag(set.id) }
         }
         .labelsHidden()
         .accessibilityLabel(Text("Account set"))

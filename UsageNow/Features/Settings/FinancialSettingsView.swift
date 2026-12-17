@@ -32,8 +32,8 @@ struct FinancialSettingsView: View {
             Text(verbatim: balance.currency).font(.caption).foregroundStyle(.secondary)
             if balance.remaining != nil { amount("Low balance", path: \.balanceBelow, source: state.id, currency: balance.currency, initial: 5) }
             if balance.spendingTimeZoneID != nil {
-                if balance.spentToday != nil { amount("Daily budget", path: \.dailyBudget, source: state.id, currency: balance.currency, initial: 10) }
-                if balance.spentThisMonth != nil { amount("Monthly budget", path: \.monthlyBudget, source: state.id, currency: balance.currency, initial: 50) }
+                if balance.spentToday != nil || snapshot.reportedCosts != nil { amount("Daily budget", path: \.dailyBudget, source: state.id, currency: balance.currency, initial: 10) }
+                if balance.spentThisMonth != nil || snapshot.reportedCosts != nil { amount("Monthly budget", path: \.monthlyBudget, source: state.id, currency: balance.currency, initial: 50) }
                 Text("Budget alerts at 80% and 100% of reported spend.")
                     .font(.caption).foregroundStyle(.secondary)
             }

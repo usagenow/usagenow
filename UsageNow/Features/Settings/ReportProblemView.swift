@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Shows the whole diagnostic report and lets the person send it — on
 /// GitHub or by email — or copy it. Nothing is sent from here: both open
-/// the person's own browser or mail app with the text filled in.
+/// a blank issue form or the person's mail composer.
 struct ReportProblemView: View {
     static let issuesURL = URL(string: "https://github.com/usagenow/usagenow/issues/new")!
     static let supportEmail = "hi@usagenow.com"
@@ -44,7 +44,7 @@ struct ReportProblemView: View {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Email…") { open(emailURL) }
-                Button("Open GitHub Issue…") { open(issueURL) }
+                Button("Open GitHub Issue…") { NSWorkspace.shared.open(Self.issuesURL) }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -70,15 +70,6 @@ struct ReportProblemView: View {
             \(trimmed)
             ```
             """
-    }
-
-    private var issueURL: URL? {
-        var components = URLComponents(url: Self.issuesURL, resolvingAgainstBaseURL: false)
-        components?.queryItems = [
-            URLQueryItem(name: "title", value: "Problem: "),
-            URLQueryItem(name: "body", value: body_),
-        ]
-        return components?.url
     }
 
     private var emailURL: URL? {

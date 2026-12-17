@@ -2,6 +2,20 @@
 
 What's New in German: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.3.0
+
+### Added
+
+- Pro Symbol stehen sechs Ansichten zur Wahl, darunter beide Limits und die Zeit bis zur Rücksetzung.
+- Die Übersicht zeigt den Wochenvergleich, Tagesdurchschnitt, aktivsten Tag, das häufigste Modell und einen 30-Tage-Kalender.
+- Der Privatmodus verbirgt Konto- und Gruppennamen, Tarife und Ausgaben und pausiert Mitteilungen. Fünf Aktionen stehen in Kurzbefehle bereit.
+- OpenAI API und Anthropic API zeigen die gemeldeten Kosten der Organisation in USD getrennt von lokalen Schätzungen.
+
+### Fixed
+
+- Menüleiste, Widget und Übersicht stimmen nach dem Zurücksetzen der Limits überein. Widgets behalten ihre Werte, während Konten geladen werden.
+- Claude Code erkennt erneuerte Anmeldungen. Lokale Statistiken zählen doppelte Einträge um Mitternacht nur einmal. Diagnoseberichte enthalten keine Dateipfade.
+
 ## 1.2.0
 
 ### Added

@@ -1,3 +1,17 @@
+## 1.3.0
+
+### Added
+
+- Har bir belgi uçun oltita rejimdan birini, jumladan ikkala limitni yoki yangilanişgaça qolgan vaqtni tanlang.
+- Umumiy köriniş haftalarni soliştiradi va kunlik örtaça qiymat, eng faol kun, eng köp işlatilgan model va 30 kunlik taqvimni körsatadi.
+- Maxfiylik rejimi hisob va guruh nomlari, tariflar va xarajatlarni yaşiradi, bildirişnomalarni vaqtinça töxtatadi. Apple Shortcuts ilovasiga beşta amal qöşildi.
+- OpenAI API va Anthropic API taşkilotning AQŞ dollaridagi xarajatlarini mahalliy taxminlardan alohida körsatadi.
+
+### Fixed
+
+- Limitlar yangilanganda menyu satri, vidjet va umumiy köriniş bir xil qiymatlarni körsatadi. Hisoblar yuklanayotganda vidjet oxirgi qiymatlarni saqlaydi.
+- Claude Code yangilangan seansni taniydi. Yarim tunda faollik ikki marta hisoblanmaydi. Diagnostika hisobotidan fayl yöllari olib taşlandi.
+
 ## 1.2.0
 
 ### Added

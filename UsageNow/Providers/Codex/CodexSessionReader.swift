@@ -39,7 +39,7 @@ struct CodexSessionReader: Sendable {
             }
         }
 
-        let records = states.flatMap(\.countedRecords)
+        let records = ActivityRecord.canonical(states.lazy.flatMap(\.countedRecords))
         var activity = ActivitySummary(records: records, since: period.today)
         if let latest = states.compactMap(\.latestModel).max(by: { $0.date < $1.date }) {
             activity.latestModel = latest.model

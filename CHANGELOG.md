@@ -2,6 +2,21 @@
 
 All notable changes to UsageNow. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.3.0
+
+### Added
+
+- Pick a display for each menu bar icon. Show the five-hour limit, weekly limit, both, the most critical limit, the reset countdown or just the icon.
+- Overview compares the last seven days with the previous seven and shows the daily average, busiest day, top model and a 30-day activity calendar.
+- Privacy Mode hides account and set names, plans and spending while pausing alerts. Five actions are available in Apple Shortcuts.
+- Connect OpenAI API and Anthropic API to see reported organization costs in USD alongside separate local price estimates.
+
+### Fixed
+
+- The menu bar, widget and Overview agree after limits reset. Existing widgets keep their readings while accounts load.
+- Claude Code picks up renewed sign-ins and respects server retry times. Replacing a connection clears its scheduled alerts.
+- Local activity handles midnight and rewritten sessions. Diagnostics omit file paths and raw error messages.
+
 ## 1.2.0
 
 ### Added

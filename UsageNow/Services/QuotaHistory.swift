@@ -19,11 +19,10 @@ final class QuotaHistory {
     func observe(_ snapshot: ProviderSnapshot, at now: Date) -> [QuotaPace] {
         let key = snapshot.id.description
         let old = readings[key] ?? []
-        guard snapshot.status == .available, snapshot.quotaUnavailableReason == nil,
-              !snapshot.isStale(at: now), snapshot.dataDate <= now else { return [] }
-        let date = snapshot.dataDate
+        guard snapshot.status == .available, snapshot.quotaUnavailableReason == nil else { return [] }
         let current = snapshot.windows.compactMap { window -> QuotaPace? in
-            guard let duration = QuotaPace.duration(of: window.kind),
+            let date = snapshot.observedAt(window)
+            guard snapshot.isCurrent(window, at: now), let duration = QuotaPace.duration(of: window.kind),
                   let reset = window.resetsAt, reset > now,
                   reset.timeIntervalSince(date) <= duration + 60,
                   let used = window.usage else { return nil }
