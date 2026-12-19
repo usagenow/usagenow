@@ -6,20 +6,45 @@ struct ProviderUsageView: View {
     let state: ProviderState
     let now: Date
     var serviceHealth: ServiceHealth? = nil
+    var compact = false
+    @State private var expanded = false
     let onRetry: () -> Void
 
     private let formatter = ResetTimeFormatter()
     @Environment(\.showsActivityHistory) private var showsActivityHistory
 
     var body: some View {
+        if compact && !expanded {
+            Button { expanded = true } label: {
+                CompactProviderRow(state: state, now: now, serviceHealth: serviceHealth)
+            }.buttonStyle(.plain)
+        } else {
+            details
+        }
+    }
+
+    private var header: some View {
+        ProviderHeaderView(
+            provider: state.provider,
+            name: state.displayName,
+            model: snapshot?.recentModel,
+            planName: snapshot?.planName,
+            note: staleNote
+        )
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ProviderHeaderView(
-                provider: state.provider,
-                name: state.displayName,
-                model: snapshot?.recentModel,
-                planName: snapshot?.planName,
-                note: staleNote
-            )
+            if compact {
+                Button { expanded = false } label: {
+                    HStack {
+                        header
+                        Image(systemName: "chevron.up").font(.caption).foregroundStyle(.secondary)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            } else {
+                header
+            }
             if let sourceLabel = snapshot?.sourceLabel {
                 Text(verbatim: sourceLabel)
                     .font(.caption)

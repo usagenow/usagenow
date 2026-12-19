@@ -146,6 +146,83 @@ struct LimitNoticeTests {
         return defaults
     }
 
+    @Test func snoozePersistsAcrossLaunchAndDoesNotChangeRulesOrQuietHours() throws {
+        let defaults = makeDefaults()
+        let preferences = AppPreferences(defaults: defaults)
+        var policy = preferences.notificationPolicy
+        let hour = try #require(policy.deadline(for: .hour, states: [], at: now))
+        #expect(hour == now.addingTimeInterval(3600))
+        policy.snoozedUntil = hour
+        preferences.notificationPolicy = policy
+        let restored = AppPreferences(defaults: defaults).notificationPolicy
+        #expect(restored.isQuiet(at: now))
+        #expect(!restored.isQuiet(at: hour))
+        policy.quietHoursEnabled = true
+        policy.quietStart = 0
+        policy.quietEnd = 1439
+        #expect(policy.isQuiet(at: hour, calendar: TestDates.utc))
+        let legacy = Data(#"{"providers":{},"quietHoursEnabled":false,"quietStart":1320,"quietEnd":480}"#.utf8)
+        #expect(try JSONDecoder().decode(NotificationPolicy.self, from: legacy).snoozedUntil == nil)
+    }
+
+    @Test func nextResetSkipsDisabledFailedAndStaleAccountsAndTodayUsesLocalMidnight() throws {
+        var policy = NotificationPolicy()
+        let first = ProviderState(provider: .claudeCode, snapshot: snapshot(50, resetsAt: reset))
+        var second = ProviderState(provider: .codex, snapshot: snapshot(20, resetsAt: now.addingTimeInterval(500), provider: .codex))
+        #expect(policy.deadline(for: .nextReset, states: [first, second], at: now) == now.addingTimeInterval(500))
+        policy.providers["codex"] = .init(enabled: false)
+        #expect(policy.deadline(for: .nextReset, states: [first, second], at: now) == reset)
+        #expect(policy.deadline(for: .nextReset, states: [first], at: now.addingTimeInterval(601)) == nil)
+        policy.providers = [:]
+        second.failure = RefreshFailure(message: "fixture", date: now)
+        #expect(policy.deadline(for: .nextReset, states: [second], at: now) == nil)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let spring = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        #expect(policy.deadline(for: .today, states: [], at: spring, calendar: calendar) == spring.addingTimeInterval(23 * 3600))
+    }
+
+    @Test func snoozeReconcilesAlreadyScheduledResetAndNeverReplaysThresholds() {
+        let recorder = Recorder()
+        let notifier = LimitNotifier(defaults: makeDefaults(), delivery: recorder, now: { [now] in now })
+        notifier.setEnabled(true)
+        func update(_ used: Double, until: Date?) {
+            notifier.update(snapshots: [snapshot(used, resetsAt: reset)], enabledProviders: [.claudeCode],
+                            style: .remaining, policy: NotificationPolicy(snoozedUntil: until))
+        }
+        update(90, until: nil)
+        #expect(recorder.delivered.count == 2)
+        let futureID = recorder.delivered.last?.identifier
+        recorder.delivered = []
+        update(90, until: now.addingTimeInterval(600))
+        #expect(recorder.cancelled.isEmpty)
+        #expect(recorder.cancelledAll == 0)
+        #expect(recorder.delivered.isEmpty)
+        update(99, until: reset.addingTimeInterval(120))
+        #expect(recorder.cancelled.last == futureID)
+        #expect(recorder.delivered.isEmpty)
+        update(99, until: nil)
+        #expect(recorder.delivered.map(\.date) == [reset])
+    }
+
+    @Test func pauseEndsAtTheResetAndCoversBalanceAndBudget() {
+        let policy = NotificationPolicy(snoozedUntil: reset)
+        var memory: LimitNoticePlanner.Memory = [:]
+        let actions = LimitNoticePlanner.plan(snapshots: [snapshot(99, resetsAt: reset)], memory: &memory, now: now, policy: policy)
+        #expect(kinds(actions) == ["schedule-reset"])
+        let recorder = Recorder()
+        let notifier = FinancialNotifier(defaults: makeDefaults(), delivery: recorder)
+        let balance = AccountBalance(currency: "USD", remaining: 1, spentToday: 45, spendingTimeZoneID: "UTC")
+        let state = ProviderState(provider: .openrouter, snapshot: ProviderSnapshot(provider: .openrouter, status: .available,
+            balance: balance, updatedAt: now))
+        let limits = FinancialPolicy(rules: [state.id.description: .init(currency: "USD", balanceBelow: 5, dailyBudget: 40)])
+        for hours in [policy, NotificationPolicy()] {
+            notifier.update(states: [state], enabledProviders: [.openrouter], enabled: true,
+                            policy: limits, quietHours: hours, now: now)
+        }
+        #expect(recorder.delivered.isEmpty)
+    }
+
     @Test func sendsNothingWhileTurnedOff() {
         let recorder = Recorder()
         let notifier = LimitNotifier(defaults: makeDefaults(), delivery: recorder, now: { [now] in now })

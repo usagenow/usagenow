@@ -55,6 +55,27 @@ enum MenuBarSmokeTest {
         NSApplication.shared.terminate(nil)
     }
 
+    static var widgetSelection: SourceKey?
+
+    // Exercise the same Get URL event as a widget click, addressed directly
+    // to the fixture process. Never open another installed copy of the app.
+    private static func checkWidgetLinks() async throws -> Bool {
+        for provider in [ProviderID.codex, .claudeCode] {
+            let target = NSAppleEventDescriptor(processIdentifier: ProcessInfo.processInfo.processIdentifier)
+            let event = NSAppleEventDescriptor(eventClass: AEEventClass(kInternetEventClass),
+                eventID: AEEventID(kAEGetURL), targetDescriptor: target,
+                returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+            let url = WidgetRoute.base.appendingPathComponent(provider.rawValue)
+            event.setParam(NSAppleEventDescriptor(string: url.absoluteString), forKeyword: AEKeyword(keyDirectObject))
+            _ = try event.sendEvent(options: .noReply, timeout: 1)
+            let expected = SourceKey(provider: provider)
+            for _ in 0..<10 where widgetSelection != expected { try await pause() }
+            guard widgetSelection == expected else { return false }
+            report("widget-overview-\(provider.rawValue)")
+        }
+        return true
+    }
+
     private static func report(_ event: String) {
         print("MENUBAR_SMOKE \(event)")
         fflush(stdout)
@@ -79,6 +100,12 @@ enum MenuBarSmokeTest {
             await state.store.setEnabledProviders(Set(ids))
             await state.store.refresh()
             try await pause()
+            if CommandLine.arguments.contains("--test-widget-links") {
+                let linked = try await checkWidgetLinks()
+                report(linked ? "passed" : "failed: Overview did not select the expected account")
+                NSApplication.shared.terminate(nil)
+                return
+            }
             report("single-provider")
             state.preferences.menuBarItems = .init(layout: .providers, sources: [sources[0]])
             try await pause()

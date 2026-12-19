@@ -92,6 +92,7 @@ struct APIKeyProvider: UsageProvider {
         case .elevenlabs: .elevenLabs(keys: keys, transport: transport)
         case .zai: .zai(keys: keys, transport: transport)
         case .minimax: .miniMax(keys: keys, transport: transport)
+        case .v0: .v0(keys: keys, transport: transport)
         case .openAIAPI, .anthropicAPI: .organizationCosts(id, keys: keys, transport: transport)
         default: nil
         }

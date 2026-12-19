@@ -29,9 +29,9 @@ struct VersionElevenLayoutTests {
             for dark in [false, true] {
                 let appearance: NSAppearance.Name = dark ? .darkAqua : .aqua
                 let suffix = language.rawValue + (dark ? "-dark" : "-light")
-                try render(OverviewView(store: store, accountSets: sets).appLanguage(language), width: 1000, height: 700,
+                try renderOffscreen(OverviewView(store: store, accountSets: sets).appLanguage(language), width: 1000, height: 700,
                     appearance: appearance, to: destination.appending(path: "overview-\(suffix).png"))
-                try render(AccountSetsSettingsView(sets: sets, states: states).appLanguage(language), width: 660, height: 490,
+                try renderOffscreen(AccountSetsSettingsView(sets: sets, states: states).appLanguage(language), width: 660, height: 490,
                     appearance: appearance, to: destination.appending(path: "sets-\(suffix).png"))
             }
         }
@@ -68,15 +68,15 @@ struct VersionElevenLayoutTests {
             for dark in [false, true] {
                 let suffix = language.rawValue + (dark ? "-dark" : "-light")
                 let appearance: NSAppearance.Name = dark ? .darkAqua : .aqua
-                try render(MenuBarSettingsView(preferences: preferences, providerPreferences: providers, store: store, accountSets: sets)
-                    .appLanguage(language), width: 700, height: 580, appearance: appearance,
+                try renderOffscreen(MenuBarSettingsView(preferences: preferences, providerPreferences: providers, store: store, accountSets: sets)
+                    .appLanguage(language), width: 700, height: 610, appearance: appearance,
                     to: destination.appending(path: "menubar-settings-\(suffix).png"))
                 let labels = HStack(spacing: 16) {
                     ForEach(states) { state in
                         ProviderMenuBarReadingLabel(reading: ProviderMenuBarReading(state: state, at: now), style: .remaining, now: now)
                     }
                 }.padding(16).frame(width: 500, height: 60)
-                try render(labels.appLanguage(language), width: 500, height: 60, appearance: appearance,
+                try renderOffscreen(labels.appLanguage(language), width: 500, height: 60, appearance: appearance,
                     to: destination.appending(path: "menubar-labels-\(suffix).png"))
             }
         }
@@ -108,29 +108,9 @@ struct VersionElevenLayoutTests {
                     }
                 }
             }.padding(16).appLanguage(language)
-            try render(example, width: 440, height: 420, appearance: .aqua,
+            try renderOffscreen(example, width: 440, height: 420, appearance: .aqua,
                        to: destination.appending(path: "insights-\(language.rawValue).png"))
         }
-    }
-
-    private func render(_ view: some View, width: CGFloat, height: CGFloat, appearance: NSAppearance.Name, to url: URL) throws {
-        let host = NSHostingView(rootView: view.environment(\.colorScheme, appearance == .darkAqua ? .dark : .light)
-            .background(Color(nsColor: .windowBackgroundColor)))
-        host.appearance = NSAppearance(named: appearance)
-        host.frame = NSRect(x: 0, y: 0, width: width, height: height)
-        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = host
-        defer { window.close() }
-        // Native List content needs a window to complete its layout. The
-        // test window is never ordered onscreen and reads only fixtures.
-        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-        host.layoutSubtreeIfNeeded()
-        let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-        host.cacheDisplay(in: host.bounds, to: bitmap)
-        let image = try #require(bitmap.representation(using: .png, properties: [:]))
-        #expect(image.count > 1500)
-        try image.write(to: url)
     }
 
     @Test func newCopyCoversEverySupportedLanguage() throws {

@@ -1,5 +1,11 @@
 # Explicit provider connections
 
+## v0 by Vercel in 1.4.0
+
+Enable **v0 by Vercel** in Settings › Providers and supply a [v0 API key](https://v0.app/settings/keys). The experimental connection makes a read-only [billing request](https://v0.app/docs/api/platform/reference/user/get-billing) to `GET https://api.v0.dev/v1/user/billing`. The key is checked before saving in Keychain.
+
+UsageNow shows the included allowance only when v0 returns a usable total and remaining amount in the same units. It shows the reset date when available. Purchased on-demand credits stay separate. This connection never generates content or reads your chats.
+
 ## Organization costs in 1.3.0
 
 In **Settings › Providers**, turn on the desired connection and use **Check and Save**. The same check runs for an added account. Keys are verified against the cost report and stored only in the local Keychain. A normal model inference key or a Codex or Claude Code sign-in does not provide organization reports.

@@ -2,6 +2,15 @@
 
 What's New in Japanese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.0
+
+### Added
+
+- 「設定」›「一般」でウィジェットを確認・修復できます。灰色のバーが残る場合は、別途確認したうえで通知センターを再起動できます。
+- 概要では上限ごとに7日間または30日間の毎日の最大使用率を確認できます。ウィジェットのアカウントをクリックすると概要で開きます。
+- コンパクトモードでは各アカウントが1行にまとまります。接続状況で最終同期を確認し、個別に更新できます。
+- 通知を1時間、明日まで、または次のリセットまで停止できます。ご自身のAPIキーでv0 by Vercelに接続し、プランの使用枠を確認できます。
+
 ## 1.3.0
 
 ### Added

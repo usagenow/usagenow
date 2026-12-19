@@ -16,6 +16,7 @@ struct ProviderConnectionVerifierTests {
             (.zai, "test-key", #"{"success":true,"code":200,"data":{"limits":[{"type":"TOKENS_LIMIT","unit":3,"number":5,"percentage":10}]}}"#),
             (.openAIAPI, "test-key", #"{"data":[],"has_more":false}"#),
             (.anthropicAPI, "test-key", #"{"data":[],"has_more":false}"#),
+            (.v0, "test-key", #"{"billingType":"token","data":{"balance":{"total":100,"remaining":70}}}"#),
             (.minimax, "subscription-test", #"{"base_resp":{"status_code":0},"model_remains":[{"model_name":"general","current_interval_total_count":100,"current_interval_usage_count":75}]}"#),
         ]
         #expect(Set(fixtures.map { $0.0 }) == Set(ProviderCatalog.available.filter { $0.apiKey != nil }.map(\.id)))

@@ -91,12 +91,31 @@ final class LimitNotifier {
         let date = now()
         let before = memory
         if configuration != policy || timeZone != TimeZone.autoupdatingCurrent.identifier {
-            // Also reconciles schedules left by an earlier app version.
-            delivery.cancelAll()
-            for key in memory.keys {
-                if (memory[key]?.resetsAt ?? .distantFuture) > date {
-                    memory[key]?.isResetScheduled = false
-                    memory[key]?.resetSuppressed = nil
+            var previous = configuration
+            previous?.snoozedUntil = policy.snoozedUntil
+            if previous == policy, timeZone == TimeZone.autoupdatingCurrent.identifier {
+                // Changing a pause must preserve later scheduled notifications
+                // even while a source is offline or its last reading is stale.
+                var cancelled: [String] = []
+                for (key, entry) in memory {
+                    guard let reset = entry.resetsAt, reset > date else { continue }
+                    if policy.isQuiet(at: reset) {
+                        if entry.isResetScheduled { cancelled.append("limit.reset.\(key)") }
+                        memory[key]?.isResetScheduled = false
+                        memory[key]?.resetSuppressed = true
+                    } else if entry.resetSuppressed == true {
+                        memory[key]?.resetSuppressed = nil
+                    }
+                }
+                if !cancelled.isEmpty { delivery.cancel(identifiers: cancelled) }
+            } else {
+                // Also reconciles schedules left by an earlier app version.
+                delivery.cancelAll()
+                for key in memory.keys {
+                    if (memory[key]?.resetsAt ?? .distantFuture) > date {
+                        memory[key]?.isResetScheduled = false
+                        memory[key]?.resetSuppressed = nil
+                    }
                 }
             }
             configuration = policy

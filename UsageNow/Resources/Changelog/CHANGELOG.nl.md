@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 1.4.0
+
+### Added
+
+- Controleer en herstel de widget in Instellingen › Algemeen. Als de grijze balken blijven staan, kun je na een aparte bevestiging het berichtencentrum herstarten.
+- Het overzicht toont het hoogste dagelijkse verbruik per limiet over 7 of 30 dagen. Klik op een account in de widget om het te openen.
+- De compacte modus vat elk account op één regel samen. Bekijk de laatste synchronisatie en vernieuw afzonderlijke accounts via Verbindingsstatus.
+- Pauzeer meldingen een uur, tot morgen of tot de volgende reset. Koppel v0 by Vercel met je eigen API-sleutel om je limiet te volgen.
+
 ## 1.3.0
 
 ### Added

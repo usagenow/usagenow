@@ -2,6 +2,15 @@
 
 All notable changes to UsageNow. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.4.0
+
+### Added
+
+- Check and repair the widget in Settings › General. If gray bars persist, you can restart Notification Center after a separate confirmation.
+- Overview charts the highest daily usage for each limit over 7 or 30 days. Click a widget account to open it in Overview.
+- Compact mode shows a short summary per account. Connection health shows the last sync and lets you retry one account.
+- Snooze alerts for an hour, until tomorrow or until the next reset. Connect v0 by Vercel with your own API key to track your plan allowance.
+
 ## 1.3.0
 
 ### Added

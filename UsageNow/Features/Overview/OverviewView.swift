@@ -6,11 +6,35 @@ struct OverviewView: View {
     let accountSets: AccountSets
     var privacyMode = false
     @State private var period: OverviewPeriod = .week
-    @State private var selectedSource: SourceKey?
+    @State private var manualSource: SourceKey?
+    @State private var linkedID: String?
     @State private var selectedProvider: ProviderID?
 
+    private var linkedState: ProviderState? {
+        guard let linkedID else { return nil }
+        return Self.destination(linkedID, among: store.states, enabled: store.enabledProviders)
+    }
+
+    static func destination(_ id: String, among states: [ProviderState], enabled: Set<ProviderID>) -> ProviderState? {
+        states.first { enabled.contains($0.provider) && $0.snapshot?.status != .notInstalled &&
+            WidgetSnapshotWriter.selectionID(for: $0) == id }
+    }
+
+    private var selectedSource: SourceKey? { linkedID == nil ? manualSource : linkedState?.id }
+
+    private func select(_ source: SourceKey?) {
+        linkedID = nil
+        manualSource = source
+    }
+
     private var states: [ProviderState] {
-        accountSets.displaying(store.states, enabled: store.enabledProviders)
+        var displayed = accountSets.displaying(store.states, enabled: store.enabledProviders)
+        // A personalized widget can show an account outside the current set.
+        // This temporary selection must not switch the user's menu or widgets.
+        if let linkedState, !displayed.contains(where: { $0.id == linkedState.id }) {
+            displayed.append(linkedState)
+        }
+        return displayed
             .filter { $0.snapshot?.status != .notInstalled }
             .map { $0.presented(privacyMode: privacyMode, among: store.states) }
     }
@@ -19,21 +43,24 @@ struct OverviewView: View {
     var body: some View {
         NavigationSplitView {
             List {
-                Picker("Providers", selection: $selectedProvider) {
+                Picker("Providers", selection: Binding(get: { selectedProvider }, set: {
+                    selectedProvider = $0
+                    select(nil)
+                })) {
                     Text("Providers").tag(nil as ProviderID?)
                     ForEach(Array(Set(states.map(\.provider))).sorted()) { provider in
                         Text(verbatim: provider.displayName).tag(Optional(provider))
                     }
                 }.labelsHidden()
-                Button { selectedSource = nil } label: {
+                Button { select(nil) } label: {
                     Label("All accounts", systemImage: "square.grid.2x2")
-                        .fontWeight(selectedSource == nil ? .semibold : .regular)
+                        .fontWeight(selectedSource == nil && linkedID == nil ? .semibold : .regular)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(selectedSource == nil ? Color.accentColor.opacity(0.12) : Color.clear)
+                .listRowBackground(selectedSource == nil && linkedID == nil ? Color.accentColor.opacity(0.12) : Color.clear)
                 Section("Accounts") {
                     ForEach(filteredStates) { state in
-                        Button { selectedSource = state.id } label: {
+                        Button { select(state.id) } label: {
                             HStack(spacing: 8) {
                                 ProviderLogoTile(provider: state.provider)
                                 Text(verbatim: state.displayName).lineLimit(2)
@@ -54,11 +81,14 @@ struct OverviewView: View {
                             Text("Local activity recorded on this Mac. History may be incomplete.")
                                 .foregroundStyle(.secondary)
                         }
-                        if states.isEmpty {
+                        if linkedID != nil && linkedState == nil {
+                            ContentUnavailableView("Selected account unavailable", systemImage: "person.crop.circle.badge.questionmark")
+                        } else if states.isEmpty {
                             ContentUnavailableView("No accounts in this set", systemImage: "square.stack.3d.up")
                         }
-                        ForEach(filteredStates.filter { selectedSource == nil || $0.id == selectedSource }) { state in
-                            OverviewAccountCard(state: state, period: period, now: context.date)
+                        ForEach(filteredStates.filter { (selectedSource == nil && linkedID == nil) || $0.id == selectedSource }) { state in
+                            OverviewAccountCard(state: state, period: period, now: context.date,
+                                history: period == .today ? [] : store.quotaHistory.series(for: state.id, period: period, at: context.date))
                         }
                     }.padding(24)
                 }
@@ -79,10 +109,21 @@ struct OverviewView: View {
             }
         }
         .onChange(of: states.map(\.id)) {
-            if let selectedSource, !states.contains(where: { $0.id == selectedSource }) { self.selectedSource = nil }
+            if let manualSource, !states.contains(where: { $0.id == manualSource }) { self.manualSource = nil }
             if let selectedProvider, !states.contains(where: { $0.provider == selectedProvider }) { self.selectedProvider = nil }
         }
-        .onChange(of: selectedProvider) { selectedSource = nil }
+        .onChange(of: accountSets.selectedID) { select(nil) }
+        .onOpenURL { url in
+            guard let route = WidgetRoute(url: url) else { return }
+            selectedProvider = nil
+            manualSource = nil
+            linkedID = route.selectionID
+        }
+        #if DEBUG
+        .onChange(of: selectedSource) {
+            if MenuBarSmokeTest.isEnabled { MenuBarSmokeTest.widgetSelection = selectedSource }
+        }
+        #endif
         .frame(minWidth: 740, minHeight: 500)
     }
 }
@@ -91,6 +132,7 @@ private struct OverviewAccountCard: View {
     let state: ProviderState
     let period: OverviewPeriod
     let now: Date
+    var history: [QuotaSeries] = []
 
     @Environment(\.usageAmountStyle) private var usageAmountStyle
     @Environment(\.locale) private var locale
@@ -117,6 +159,9 @@ private struct OverviewAccountCard: View {
                 }
             } else if state.failure == nil {
                 StatusMessage(text: String(localized: "Waiting for update"))
+            }
+            if !history.isEmpty {
+                QuotaHistoryView(series: history, period: period, now: now)
             }
         }
         .padding(20)

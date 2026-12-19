@@ -11,7 +11,7 @@ import WidgetKit
 /// field is copied explicitly — no provider internals are serialized.
 @MainActor
 final class WidgetSnapshotWriter {
-    private let store: WidgetSnapshotStore?
+    let store: WidgetSnapshotStore?
     private let reloadTimelines: @Sendable () -> Void
     private let now: () -> Date
     private var lastWritten: WidgetSnapshot?
@@ -31,6 +31,9 @@ final class WidgetSnapshotWriter {
 
     /// Publishes timestamps as well as values. A routine successful read
     /// of unchanged limits must not leave the file looking hours old.
+    /// A manual repair must recreate even an unchanged or missing file.
+    /// Recovery requests the timeline once registration has settled.
+    @discardableResult
     func update(
         states: [ProviderState],
         enabledProviders: Set<ProviderID>,
@@ -38,9 +41,10 @@ final class WidgetSnapshotWriter {
         includesRecentDays: Bool = true,
         language: AppLanguage = .system,
         privacyMode: Bool = false,
-        followedSelectionIDs: [String]? = nil
-    ) {
-        guard let store else { return }
+        followedSelectionIDs: [String]? = nil,
+        forRepair: Bool = false
+    ) -> Bool {
+        guard let store else { return false }
         // On launch individual providers finish at different times. Restore only
         // the exact still-enabled identities that have not returned a result yet.
         let previous = lastWritten ?? store.read()
@@ -50,20 +54,22 @@ final class WidgetSnapshotWriter {
         snapshot.language = language.code
         snapshot.followedSelectionIDs = followedSelectionIDs
         let needsReload = lastReloadRequested.map { snapshot.needsReload(comparedTo: $0, at: snapshot.generatedAt) } ?? true
-        guard needsReload || snapshot.state != lastWritten?.state
+        guard forRepair || needsReload || snapshot.state != lastWritten?.state
             || snapshot.usageAmountStyle != lastWritten?.usageAmountStyle
             || snapshot.language != lastWritten?.language
-            || snapshot.generatedAt.timeIntervalSince(lastWritten?.generatedAt ?? .distantPast) >= WidgetRefreshSchedule.idleInterval else { return }
+            || snapshot.generatedAt.timeIntervalSince(lastWritten?.generatedAt ?? .distantPast) >= WidgetRefreshSchedule.idleInterval else { return false }
 
         do {
             try store.write(snapshot)
             lastWritten = snapshot
-            if needsReload {
+            if needsReload && !forRepair {
                 lastReloadRequested = snapshot
                 reloadTimelines()
             }
+            return true
         } catch {
             Log.app.debug("Couldn’t write the widget snapshot")
+            return false
         }
     }
 

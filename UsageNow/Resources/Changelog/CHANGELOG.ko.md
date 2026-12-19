@@ -2,6 +2,15 @@
 
 What's New in Korean: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.0
+
+### Added
+
+- 설정 › 일반에서 위젯을 확인하고 복구할 수 있습니다. 회색 막대가 계속 보이면 별도의 확인을 거쳐 알림 센터를 재시작할 수 있습니다.
+- 개요에서 한도별 일일 최대 사용률을 7일 또는 30일 단위로 확인할 수 있습니다. 위젯에서 계정을 클릭하면 개요에서 열립니다.
+- 간결한 모드에서는 계정마다 한 줄로 요약됩니다. 연결 상태에서 마지막 동기화 시각을 확인하고 계정별로 새로 고칠 수 있습니다.
+- 알림을 1시간 동안, 내일까지 또는 다음 초기화까지 일시 정지할 수 있습니다. 개인 API 키로 v0 by Vercel을 연결해 요금제 한도를 확인하세요.
+
 ## 1.3.0
 
 ### Added

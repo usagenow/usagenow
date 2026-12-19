@@ -1,3 +1,12 @@
+## 1.4.0
+
+### Added
+
+- Araç takımını Ayarlar › Genel bölümünde denetleyip onarabilirsiniz. Gri çubuklar kaybolmazsa ayrı bir onayla Bildirim Merkezi’ni yeniden başlatabilirsiniz.
+- Genel bakışta her limit için son 7 veya 30 günün günlük en yüksek kullanımı gösterilir. Bir hesabı açmak için araç takımında o hesaba tıklayın.
+- Kompakt mod her hesabı tek satırda özetler. Bağlantı durumunda son eşitleme zamanını görebilir ve hesapları tek tek yenileyebilirsiniz.
+- Bildirimleri bir saatliğine, yarına veya sonraki sıfırlamaya kadar duraklatın. Plan kotasını izlemek için kendi API anahtarınızla v0 by Vercel bağlantısı kurun.
+
 ## 1.3.0
 
 ### Added

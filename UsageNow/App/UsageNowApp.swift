@@ -67,6 +67,7 @@ struct UsageNowApp: App {
                 .appLanguage(appState.preferences.languageAtLaunch)
                 .environment(\.usageAmountStyle, appState.preferences.usageAmountStyle)
         }
+        .handlesExternalEvents(matching: ["overview"])
         .defaultSize(width: 960, height: 700)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
@@ -91,6 +92,7 @@ struct UsageNowApp: App {
                 updates: appState.updates,
                 store: appState.store,
                 limitNotifier: appState.limitNotifier,
+                widgetSupport: appState.widgetSupport,
                 accountSets: appState.accountSets,
                 hotKey: appState.hotKey,
                 retryLimits: { appState.retryLimits(for: $0) },

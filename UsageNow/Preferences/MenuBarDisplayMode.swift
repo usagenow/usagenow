@@ -19,6 +19,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
     case elevenLabsPercentage
     case zaiPercentage
     case minimaxPercentage
+    case v0Percentage
 
     static let `default` = MenuBarDisplayMode.iconOnly
 
@@ -39,6 +40,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
         case .elevenLabsPercentage: .elevenlabs
         case .zaiPercentage: .zai
         case .minimaxPercentage: .minimax
+        case .v0Percentage: .v0
         }
     }
 
@@ -69,6 +71,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
         case .elevenLabsPercentage: "ElevenLabs usage"
         case .zaiPercentage: "Z.ai usage"
         case .minimaxPercentage: "MiniMax usage"
+        case .v0Percentage: "v0 usage"
         }
     }
 

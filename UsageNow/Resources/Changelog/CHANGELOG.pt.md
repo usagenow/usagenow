@@ -2,6 +2,15 @@
 
 What's New in Portuguese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.0
+
+### Added
+
+- Confira e repare o widget em Ajustes › Geral. Se as barras cinzas persistirem, reinicie a Central de Notificações após uma confirmação separada.
+- A visão geral mostra o maior uso diário de cada limite por 7 ou 30 dias. Clique em uma conta no widget para abri-la.
+- O modo compacto resume cada conta em uma linha. Confira a última sincronização e atualize contas individualmente em Estado das conexões.
+- Pause as notificações por uma hora, até amanhã ou até a próxima redefinição. Conecte o v0 by Vercel com sua chave de API para acompanhar a cota do plano.
+
 ## 1.3.0
 
 ### Added

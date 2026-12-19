@@ -30,6 +30,7 @@ enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, Comparab
     case elevenlabs
     case zai
     case minimax
+    case v0
     case openAIAPI
     case anthropicAPI
 
@@ -305,6 +306,13 @@ enum ProviderCatalog {
             summary: "Track MiniMax M Plan limits.", availability: .available,
             logoAssetName: "MiniMaxLogo", symbolName: "m.square",
             apiKey: APIKeyConnection(host: "www.minimax.io", keysPage: URL(string: "https://platform.minimax.io/console/plan")!)
+        ),
+        ProviderDefinition(
+            id: .v0, displayName: "v0 by Vercel",
+            summary: "Track your v0 plan allowance.", availability: .available,
+            logoAssetName: "V0Logo", symbolName: "v.square",
+            apiKey: APIKeyConnection(host: "api.v0.dev", keysPage: URL(string: "https://v0.app/settings/keys")!),
+            isExperimental: true
         ),
         ProviderDefinition(
             id: .openAIAPI, displayName: "OpenAI API",

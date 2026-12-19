@@ -2,6 +2,15 @@
 
 What's New in German: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.0
+
+### Added
+
+- Unter „Einstellungen › Allgemein“ kannst du das Widget prüfen und reparieren. Bleiben graue Balken sichtbar, kannst du die Mitteilungszentrale nach separater Bestätigung neu starten.
+- Die Übersicht zeigt die tägliche Spitzennutzung pro Limit für 7 oder 30 Tage. Ein Klick im Widget öffnet das jeweilige Konto.
+- Der Kompaktmodus fasst jedes Konto in einer Zeile zusammen. Im Verbindungsstatus siehst du die letzte Synchronisierung und kannst einzelne Konten aktualisieren.
+- Pausiere Mitteilungen für eine Stunde, bis morgen oder bis zum nächsten Zurücksetzen. Verbinde v0 by Vercel über deinen API-Schlüssel, um dein Kontingent zu verfolgen.
+
 ## 1.3.0
 
 ### Added

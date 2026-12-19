@@ -46,6 +46,7 @@ struct SettingsView: View {
     let updates: UpdateController
     let store: UsageStore
     let limitNotifier: LimitNotifier
+    var widgetSupport: WidgetSupport?
     var accountSets: AccountSets? = nil
     var hotKey: GlobalHotKey = .shared
     /// Asks an experimental limits source to try again, keychain included.
@@ -64,6 +65,7 @@ struct SettingsView: View {
                     launchAtLogin: launchAtLogin,
                     updates: updates,
                     store: store,
+                    widgetSupport: widgetSupport,
                     retryLimits: retryLimits
                 )
             }
@@ -73,6 +75,7 @@ struct SettingsView: View {
                         preferences: providerPreferences,
                         accountSets: accountSets,
                         accountStates: store.states,
+                        healthStore: store,
                         connections: connections,
                         setAPIKey: setAPIKey,
                         removeAccount: removeAccount
@@ -152,7 +155,9 @@ struct GeneralSettingsView: View {
     let launchAtLogin: LaunchAtLogin
     @Bindable var updates: UpdateController
     let store: UsageStore
+    var widgetSupport: WidgetSupport?
     let retryLimits: (ProviderID) -> Void
+    @State private var showsWidgetDiagnostics = false
 
     /// Why a provider's quota is missing right now, if it is.
     private func quotaIssue(_ provider: ProviderID) -> QuotaUnavailableReason? {
@@ -269,6 +274,17 @@ struct GeneralSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            if let widgetSupport {
+                Section {
+                    LabeledContent("Widget") {
+                        Button("Check and Repair…") { showsWidgetDiagnostics = true }
+                    }
+                }
+                .sheet(isPresented: $showsWidgetDiagnostics) {
+                    WidgetDiagnosticsSheet(support: widgetSupport)
+                }
+            }
+
             Section {
                 Toggle(isOn: $preferences.showsServiceStatus) {
                     Text("Show service incidents")
@@ -341,6 +357,7 @@ struct MenuBarSettingsView: View {
             }
 
             Section {
+                Toggle("Compact mode", isOn: $preferences.compactMode)
                 LabeledContent("Keyboard shortcut") {
                     ShortcutRecorder(shortcut: $preferences.popoverShortcut)
                 }
@@ -358,7 +375,7 @@ struct MenuBarSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: preferences.menuBarItems.layout == .providers ? 580 : 280)
+        .frame(height: preferences.menuBarItems.layout == .providers ? 610 : 320)
     }
 }
 
@@ -390,6 +407,11 @@ struct NotificationsSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             if preferences.notifiesAboutLimits {
+                Section {
+                    TimelineView(.periodic(from: .now, by: 15)) { context in
+                        SnoozeMenu(preferences: preferences, states: accountStates, now: context.date)
+                    }
+                }
                 Section("Quiet hours") {
                     Toggle("Enable quiet hours", isOn: $preferences.notificationPolicy.quietHoursEnabled)
                     if preferences.notificationPolicy.quietHoursEnabled {
@@ -562,31 +584,35 @@ extension QuotaUnavailableReason {
     /// One short sentence saying what to do. Providers keep the detailed
     /// diagnosis in their logs.
     func message(for provider: ProviderID) -> String {
+        String(localized: resource(for: provider))
+    }
+
+    func resource(for provider: ProviderID) -> LocalizedStringResource {
         switch self {
         case .requiresAntigravityCLI:
-            String(localized: "To read limits for this Antigravity version, install Antigravity CLI if needed and sign in with agy in Terminal.")
+            "To read limits for this Antigravity version, install Antigravity CLI if needed and sign in with agy in Terminal."
         case .toolNotRunning where provider == .antigravity:
-            String(localized: "Open Antigravity, or sign in with agy in Terminal, to update usage limits.")
+            "Open Antigravity, or sign in with agy in Terminal, to update usage limits."
         case .toolNotRunning where provider == .jetbrains:
-            String(localized: "Open a JetBrains IDE with AI Assistant enabled to update usage limits.")
+            "Open a JetBrains IDE with AI Assistant enabled to update usage limits."
         case .toolNotRunning:
-            String(localized: "Open \(provider.displayName) to update usage limits.")
+            "Open \(provider.displayName) to update usage limits."
         case .signInExpired where provider == .claudeCode:
-            String(localized: "Refresh Claude Code from Terminal to view usage limits.")
+            "Refresh Claude Code from Terminal to view usage limits."
         case .permissionDenied where provider == .claudeCode:
-            String(localized: "Allow UsageNow to access your Claude Code sign-in in Keychain.")
+            "Allow UsageNow to access your Claude Code sign-in in Keychain."
         case .temporarilyUnavailable where provider == .antigravity:
-            String(localized: "Antigravity usage limits are temporarily unavailable.")
+            "Antigravity usage limits are temporarily unavailable."
         case .temporarilyUnavailable where provider == .claudeCode:
-            String(localized: "Claude usage limits are temporarily unavailable.")
+            "Claude usage limits are temporarily unavailable."
         case .signInExpired:
-            String(localized: "Reconnect \(provider.displayName) in Settings › Providers.")
+            "Reconnect \(provider.displayName) in Settings › Providers."
         case .permissionDenied where provider == .elevenlabs:
-            String(localized: "Allow user_read on your ElevenLabs API key, then try again.")
+            "Allow user_read on your ElevenLabs API key, then try again."
         case .permissionDenied:
-            String(localized: "Check this connection’s permissions in Settings › Providers.")
+            "Check this connection’s permissions in Settings › Providers."
         case .temporarilyUnavailable:
-            String(localized: "\(provider.displayName) usage limits are temporarily unavailable.")
+            "\(provider.displayName) usage limits are temporarily unavailable."
         }
     }
 }

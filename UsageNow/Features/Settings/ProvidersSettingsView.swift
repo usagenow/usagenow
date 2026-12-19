@@ -8,6 +8,7 @@ struct ProvidersSettingsView: View {
     @Bindable var preferences: ProviderPreferences
     var accountSets: AccountSets? = nil
     var accountStates: [ProviderState] = []
+    var healthStore: UsageStore?
     var connections: ProviderConnections?
     var setAPIKey: (String?, ProviderID, String?) async throws -> Void = { _, _, _ in }
     var removeAccount: (ProviderAccount) async throws -> Void = { _ in }
@@ -31,6 +32,7 @@ struct ProvidersSettingsView: View {
         let screen = NSScreen.main?.visibleFrame.height ?? 800
         return min(640, max(380, screen - 200))
     }
+    @State private var showsHealth = false
     @State private var showsAccountSets = false
 
     var body: some View {
@@ -39,6 +41,11 @@ struct ProvidersSettingsView: View {
                 Text("Choose which services UsageNow displays and monitors, and drag them into the order you want.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if healthStore != nil {
+                    Button { showsHealth = true } label: {
+                        Label("Connection health", systemImage: "waveform.path.ecg")
+                    }
+                }
                 if let accountSets {
                     HStack {
                         Text("Account sets")
@@ -83,6 +90,9 @@ struct ProvidersSettingsView: View {
         .frame(height: Self.height)
         .alert("Couldn’t remove the connection. Check Keychain access and try again.", isPresented: $removalFailed) {
             Button("Done", role: .cancel) {}
+        }
+        .sheet(isPresented: $showsHealth) {
+            if let healthStore { ConnectionHealthSheet(store: healthStore) }
         }
         .sheet(isPresented: $showsAccountSets) {
             if let accountSets { AccountSetsSettingsView(sets: accountSets, states: accountStates) }

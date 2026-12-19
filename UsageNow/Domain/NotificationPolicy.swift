@@ -14,6 +14,8 @@ struct NotificationPolicy: Codable, Equatable, Sendable {
     }
 
     var providers: [String: Rule] = [:]
+    /// An absolute deadline also applies to already scheduled reset notices.
+    var snoozedUntil: Date?
     var quietHoursEnabled = false
     /// Minutes after midnight in the Mac's current time zone.
     var quietStart = 22 * 60
@@ -21,7 +23,28 @@ struct NotificationPolicy: Codable, Equatable, Sendable {
 
     func rule(for provider: ProviderID) -> Rule { providers[provider.rawValue] ?? Rule() }
 
+    enum Pause { case hour, today, nextReset }
+
+    func deadline(for pause: Pause, states: [ProviderState], at now: Date,
+                  calendar: Calendar = .autoupdatingCurrent) -> Date? {
+        switch pause {
+        case .hour: return now.addingTimeInterval(3600)
+        case .today: return calendar.dateInterval(of: .day, for: now)?.end
+        case .nextReset:
+            // Callers supply all enabled accounts, independent of the current set.
+            return states.compactMap { state -> Date? in
+                guard rule(for: state.provider).enabled, state.failure == nil,
+                      let snapshot = state.snapshot, snapshot.status == .available,
+                      snapshot.quotaUnavailableReason == nil else { return nil }
+                return snapshot.windows.compactMap { window in
+                    snapshot.isCurrent(window, at: now) ? window.resetsAt : nil
+                }.min()
+            }.min()
+        }
+    }
+
     func isQuiet(at date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        if let snoozedUntil, date < snoozedUntil { return true }
         guard quietHoursEnabled else { return false }
         let start = min(1439, max(0, quietStart))
         let end = min(1439, max(0, quietEnd))

@@ -2,6 +2,15 @@
 
 What's New in French: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.0
+
+### Added
+
+- Vérifiez et réparez le widget dans Réglages › Général. Si les barres grises persistent, vous pouvez redémarrer le centre de notifications après une confirmation distincte.
+- La vue d’ensemble affiche la consommation maximale de chaque jour par limite sur 7 ou 30 jours. Cliquez sur un compte dans le widget pour l’ouvrir.
+- Le mode compact résume chaque compte sur une ligne. Consultez la dernière synchronisation et actualisez un compte dans État des connexions.
+- Suspendez les notifications pendant une heure, jusqu’à demain ou jusqu’à la prochaine réinitialisation. Connectez v0 by Vercel avec votre clé API pour suivre votre quota.
+
 ## 1.3.0
 
 ### Added

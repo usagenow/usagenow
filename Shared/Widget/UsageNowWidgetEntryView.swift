@@ -18,7 +18,15 @@ struct UsageNowWidgetEntryView: View {
     var body: some View {
         content
             .environment(\.usageAmountStyle, entry.snapshot?.usageAmountStyle ?? .default)
+            .widgetURL(destination)
             .containerBackground(.background, for: .widget)
+    }
+
+    private var destination: URL {
+        guard let providers = snapshot?.providers, providers.count == 1, let provider = providers.first else {
+            return WidgetRoute.base
+        }
+        return WidgetRoute.destination(for: provider)
     }
 
     @ViewBuilder
@@ -55,6 +63,14 @@ struct UsageNowWidgetEntryView: View {
     }
 }
 
+private extension View {
+    func accountLink(_ provider: WidgetProviderSnapshot) -> some View {
+        Link(destination: WidgetRoute.destination(for: provider)) {
+            self.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+}
+
 /// Four detailed rows leave space for two windows and reset times per account.
 struct LargeUsageWidgetView: View {
     nonisolated static let maxRows = 4
@@ -83,6 +99,7 @@ struct LargeUsageWidgetView: View {
                         }
                     }
                 }
+                .accountLink(provider)
             }
             Spacer(minLength: 0)
         }
@@ -113,7 +130,7 @@ struct SmallUsageWidgetView: View {
                 single(provider)
             } else {
                 ForEach(snapshot.providers(fitting: Self.maxRows)) { provider in
-                    compact(provider)
+                    compact(provider).accountLink(provider)
                 }
                 Spacer(minLength: 0)
                 if providers.count == 2 {
@@ -240,14 +257,14 @@ struct MediumUsageWidgetView: View {
             if providers.count <= Self.maxColumns {
                 HStack(alignment: .top, spacing: 16) {
                     ForEach(providers) { provider in
-                        column(provider)
+                        column(provider).accountLink(provider)
                     }
                 }
             } else {
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(snapshot.providers(fitting: Self.maxRows)) { provider in
-                        WidgetProviderRow(provider: provider, now: now)
+                        WidgetProviderRow(provider: provider, now: now).accountLink(provider)
                     }
                 }
             }

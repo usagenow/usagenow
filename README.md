@@ -2,7 +2,7 @@
 
 # UsageNow
 
-**AI coding usage tracker for macOS.** Monitor usage, limits, reset times, and activity across Codex, Claude Code, Gemini CLI, Antigravity, Kiro, Warp, OpenCode, Qoder, Qwen Code, Cline, Grok Build, Mistral Vibe, Windsurf, and JetBrains AI — plus explicit connections for DeepSeek, Kimi, OpenRouter, Ollama Cloud, Cursor, GitHub Copilot, Perplexity, ElevenLabs, Z.ai, MiniMax, OpenAI API, and Anthropic API — from the menu bar.
+**AI coding usage tracker for macOS.** Monitor usage, limits, reset times, and activity across Codex, Claude Code, Gemini CLI, Antigravity, Kiro, Warp, OpenCode, Qoder, Qwen Code, Cline, Grok Build, Mistral Vibe, Windsurf, and JetBrains AI — plus explicit connections for DeepSeek, Kimi, OpenRouter, Ollama Cloud, Cursor, GitHub Copilot, Perplexity, ElevenLabs, Z.ai, MiniMax, v0 by Vercel, OpenAI API, and Anthropic API — from the menu bar.
 
 *See what's left. Keep building.*
 
@@ -15,6 +15,16 @@ Download the disk image from [usagenow.com](https://usagenow.com) or the [releas
 A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cask.rb)), but not submitted yet: Homebrew accepts a new cask only once the upstream repository is 30 days old and has 30 forks, 30 watchers, or 75 stars.
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
+
+## New in 1.4.0
+
+- **Overview › Quota history** shows each account’s highest observed daily usage for each limit over 7 or 30 days. Recording starts with the first fresh reading. Empty dates are gaps, and multiple cycles in a day use the highest reading. Disabling a provider, removing an account or replacing its connection clears its history.
+- **Interactive widgets** open the matching account in Overview when you click a row or column. A single-account widget opens that account anywhere you click. Your active account set stays the same.
+- **Snooze notifications** from the menu bar bell or Settings › Notifications for one hour, until the next local midnight or until the nearest known reset. This applies to usage, reset, balance and budget alerts. Quiet hours still apply when the pause ends.
+- **Settings › Providers › Connection health** lists enabled accounts, the time of the last successful sync and any connection problems. The refresh button retries just that account.
+- **Settings › Menu Bar › Compact mode** collapses each account into a summary. Click to open the detailed reading.
+- **v0 by Vercel** is an optional experimental connection. Add a [v0 API key](https://v0.app/settings/keys) under Settings › Providers. The [billing response](https://v0.app/docs/api/platform/reference/user/get-billing) must include a usable plan limit and remaining amount. Extra on-demand funds are separate.
+- **Widget repair** is available in Settings › General. [See the recovery steps](#if-the-widget-shows-gray-bars-or-old-readings).
 
 ## New in 1.3.0
 
@@ -86,6 +96,7 @@ UsageNow reads what each tool already keeps on your Mac and the usage services y
 | Perplexity | web credit counters; percentage only for a reconciled reported allowance | — | experimental web billing endpoint, with your web session; not a Perplexity API key |
 | ElevenLabs | monthly characters and explicit reset date | — | official subscription API, with a restricted `user_read` key |
 | Z.ai | Coding Plan quota windows and MCP allowance | — | experimental global `api.z.ai` endpoint, with your key |
+| v0 by Vercel (1.4.0, experimental) | included plan allowance and reported reset | — | `api.v0.dev/v1/user/billing`, with your v0 API key |
 | MiniMax (1.1.0 candidate) | global M Plan windows and reported resets | — | official `www.minimax.io/v1/token_plan/remains`, with an explicitly supplied subscription key; live account validation pending |
 
 All connections that need an explicit key or session are off by default.
@@ -251,6 +262,15 @@ UsageNow ships a WidgetKit extension with small and medium sizes; 0.9.0 adds a l
 
 **The widget never touches providers.** It can’t read any tool's files or databases, reach Antigravity, open the keychain, run `codex app-server`, or call any service. The main app publishes a sanitized snapshot to a shared App Group container, and the widget only renders that. The provider and credential code isn’t compiled into the widget target at all.
 
+### If the widget shows gray bars or old readings
+
+Open **Settings › General › Widget › Check and Repair** in the installed release. The panel checks whether macOS reports a UsageNow widget and shows the newest reading in the shared data. A widget can appear in this list while Notification Center still displays a placeholder.
+
+1. Choose **Repair Widget** to rebuild the shared data from the current readings, register the installed UsageNow extension again and request a redraw. This keeps widget placements, account selections and Privacy Mode. It makes no provider requests.
+2. Click the date in the menu bar to check the result. If gray bars remain, choose **Restart Notification Center** in the same panel and confirm. All widgets and notification banners on this Mac may disappear briefly. UsageNow waits for macOS to relaunch the current user's Notification Center before requesting another redraw.
+
+The second step only runs after confirmation. Launching UsageNow, installing updates and checking or repairing the widget never restart Notification Center.
+
 ### Signing and the widget
 
 The widget reads from an App Group, which needs a signing team. Signing settings live in a git-ignored `Config/Local.xcconfig`:
@@ -296,7 +316,7 @@ UsageNow/
 - **`ProviderCatalog`** is the single source of provider metadata — identifier, display name, artwork, and whether it’s available or on the roadmap.
 - **Providers** turn tool-specific data into a normalized `ProviderSnapshot` with any number of usage windows and optional plan, model, balance, and activity — today's totals and a 30-day `ActivityHistory`. Views depend only on this normalized state and hide data a provider doesn’t have.
 - **`UsageStore`** refreshes all providers concurrently. It keeps the last good data when a refresh fails and exposes loading, empty, and per-provider error states.
-- **`WidgetSnapshotWriter`** is the only path from provider data to the widget. It drops disabled and not-installed providers, copies each display field explicitly, writes atomically, and reloads timelines only when the content changed.
+- **`WidgetSnapshotWriter`** is the only path from provider data to the widget. It drops disabled and not-installed providers, copies each display field explicitly and writes atomically. Routine updates skip redundant reloads. A manual repair can recreate a missing file even if the readings are unchanged.
 
 ## Contributing
 

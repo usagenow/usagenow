@@ -1,6 +1,7 @@
 import CoreServices
 import Darwin
 import Foundation
+import Observation
 import Security
 import WidgetKit
 
@@ -9,50 +10,60 @@ import WidgetKit
 /// This never resets widget placements, snapshots, provider settings, or system
 /// widget processes. Development/archive copies must not register themselves.
 @MainActor
+@Observable
 final class WidgetUpgradeRecovery {
     static let completedBuildKey = "widget.registeredInstallation.v1"
     private let defaults: UserDefaults
-    private var isRunning = false
+    private(set) var isRunning = false
+    let installation: WidgetInstallation?
 
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    func start() {
-        guard let installation = WidgetInstallation(bundle: .main) else { return }
-        Task { [self] in
-            await recover(installation: installation, repair: { installation in
-                await withCheckedContinuation { continuation in
-                    DispatchQueue.global(qos: .utility).async {
-                        continuation.resume(returning: installation.repair())
-                    }
-                }
-            }, reload: {
-                WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.widgetKind)
-            }, pause: { try? await Task.sleep(for: .seconds(3)) })
-        }
+    init(defaults: UserDefaults = .standard, installation: WidgetInstallation? = WidgetInstallation(bundle: .main)) {
+        self.defaults = defaults
+        self.installation = installation
     }
 
-    /// Injectable effects keep regression tests away from installed widgets.
+    func start() {
+        guard let installation else { return }
+        Task { await recover(installation: installation) }
+    }
+
+    /// Only an explicit Settings action can bypass the once-per-build check.
+    /// Never reset the marker or reload unrelated widgets.
+    @discardableResult
     func recover(
         installation: WidgetInstallation,
-        repair: (WidgetInstallation) async -> Bool,
-        reload: () -> Void,
-        pause: () async -> Void
-    ) async {
-        guard !isRunning, defaults.string(forKey: Self.completedBuildKey) != installation.key else { return }
+        republish: (() -> Bool)? = nil,
+        repair: (WidgetInstallation) async -> Bool = { installation in
+            // Registration waits synchronously for pluginkit. Keep it off
+            // both the main actor and the cooperative concurrency pool.
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    continuation.resume(returning: installation.repair())
+                }
+            }
+        },
+        reload: () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.widgetKind) },
+        pause: () async -> Void = { try? await Task.sleep(for: .seconds(3)) }
+    ) async -> Bool {
+        guard !isRunning, republish != nil || defaults.string(forKey: Self.completedBuildKey) != installation.key else { return false }
         isRunning = true
         defer { isRunning = false }
+        if let republish, !republish() { return false }
         guard await repair(installation) else {
-            Log.app.error("Widget upgrade registration failed; will retry on the next app launch")
-            return
+            Log.app.error("UsageNow widget registration failed")
+            return false
         }
         // Registration is asynchronous inside macOS. Request a new timeline
         // after it settles, then once more for the startup provider refresh.
         await pause()
         reload()
-        await pause()
-        reload()
+        if republish == nil {
+            await pause()
+            reload()
+        }
         defaults.set(installation.key, forKey: Self.completedBuildKey)
-        Log.app.notice("Widget upgrade registration completed for build \(installation.build, privacy: .public)")
+        Log.app.notice("Widget registration completed for build \(installation.build, privacy: .public)")
+        return true
     }
 }
 

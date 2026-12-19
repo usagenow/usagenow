@@ -31,7 +31,7 @@ final class UsageStore {
     @ObservationIgnored private var inFlightRefresh: Task<Void, Never>?
     @ObservationIgnored private var inFlightSources = Set<SourceKey>()
     @ObservationIgnored private var credentialRevisions: [SourceKey: Int] = [:]
-    @ObservationIgnored private let quotaHistory: QuotaHistory
+    @ObservationIgnored let quotaHistory: QuotaHistory
 
     /// Replacing/removing a connection must never leave the previous
     /// account's values visible, including a response already in flight.
@@ -177,8 +177,8 @@ final class UsageStore {
 
     /// Adaptive scheduling addresses individual accounts; one busy account
     /// must not pull every account of its provider along with it.
-    func refresh(sources: Set<SourceKey>) async {
-        await refresh(matching: { sources.contains($0.sourceKey) }, isParticular: false, trigger: .automatic)
+    func refresh(sources: Set<SourceKey>, trigger: RefreshTrigger = .automatic) async {
+        await refresh(matching: { sources.contains($0.sourceKey) }, isParticular: trigger != .automatic, trigger: trigger)
     }
 
     private func refresh(matching include: (any UsageProvider) -> Bool, isParticular: Bool, trigger: RefreshTrigger) async {
@@ -252,6 +252,9 @@ final class UsageStore {
             case .success(var snapshot):
                 snapshot.account = state.account
                 if snapshot.status == .notAuthenticated { history.remove(id) }
+                if snapshot.status == .available && snapshot.quotaUnavailableReason == nil {
+                    state.lastSuccessfulAt = snapshot.dataDate
+                }
                 state.quotaPaces = history.observe(snapshot, at: date)
                 state.canRestoreWidgetReading = false
                 state.snapshot = snapshot

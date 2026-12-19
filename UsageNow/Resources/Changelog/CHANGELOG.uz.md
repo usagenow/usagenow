@@ -1,3 +1,12 @@
+## 1.4.0
+
+### Added
+
+- Vidjetni “Sozlamalar › Umumiy” bölimida tekşiriş va tiklaş mumkin. Kulrang çiziqlar qolsa, alohida tasdiqdan söng Bildirişnomalar markazini qayta işga tuşirişingiz mumkin.
+- Umumiy körinişda har bir limit böyiça 7 yoki 30 kunlik eng yuqori kunlik sarf körinadi. Hisobni oçiş uçun vidjetda uni bosing.
+- Ixçam rejimda har bir hisob bitta qatorda körsatiladi. Ulanişlar holati bölimida oxirgi sinxronlaş vaqtini körib, har bir hisobni alohida yangilaş mumkin.
+- Bildirişnomalarni bir soatga, ertagaça yoki limit yangilangunça töxtating. Tarif limitini kuzatiş uçun v0 by Vercel xizmatini öz API kalitingiz bilan ulang.
+
 ## 1.3.0
 
 ### Added

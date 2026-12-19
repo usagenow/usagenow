@@ -16,6 +16,7 @@ final class AppPreferences {
         static let appearance = "appearance"
         static let usageAmountStyle = "usageAmountStyle"
         static let privacyMode = "privacyMode"
+        static let compactMode = "compactMode"
         static let showsActivityHistory = "showsActivityHistory"
         static let showsServiceStatus = "showsServiceStatus"
         static let fetchClaudeUsageLimits = "experimental.fetchClaudeUsageLimits"
@@ -55,6 +56,10 @@ final class AppPreferences {
 
     var privacyMode: Bool {
         didSet { defaults.set(privacyMode, forKey: Key.privacyMode) }
+    }
+
+    var compactMode: Bool {
+        didSet { defaults.set(compactMode, forKey: Key.compactMode) }
     }
 
     /// The 30-day chart under each provider in the popover. On by default;
@@ -132,6 +137,7 @@ final class AppPreferences {
         appearance = defaults.string(forKey: Key.appearance).flatMap(AppAppearance.init(rawValue:)) ?? .default
         usageAmountStyle = defaults.string(forKey: Key.usageAmountStyle).flatMap(UsageAmountStyle.init(rawValue:)) ?? .default
         privacyMode = defaults.bool(forKey: Key.privacyMode)
+        compactMode = defaults.bool(forKey: Key.compactMode)
         showsActivityHistory = defaults.object(forKey: Key.showsActivityHistory) as? Bool ?? true
         showsServiceStatus = defaults.bool(forKey: Key.showsServiceStatus)
         fetchClaudeUsageLimits = defaults.bool(forKey: Key.fetchClaudeUsageLimits)

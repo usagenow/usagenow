@@ -3,6 +3,17 @@
 <plist version="1.0">
 <dict>
 	<!-- Merged with the generated Info.plist. Everything else comes from build settings. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).overview</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>usagenow$(USAGENOW_BUILD_SUFFIX:lower)</string>
+			</array>
+		</dict>
+	</array>
 	<key>UsageNowAppGroupIdentifier</key>
 	<string>$(USAGENOW_APP_GROUP)$(USAGENOW_BUILD_SUFFIX)</string>
 	<!-- Empty unless a release sets USAGENOW_TELEMETRY_ENDPOINT; empty means telemetry is off. -->

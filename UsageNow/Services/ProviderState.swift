@@ -17,6 +17,8 @@ struct ProviderState: Sendable, Equatable, Identifiable {
     /// Completion time of this source's attempt, separate from the capture
     /// time of cached data and from another source finishing its request.
     var lastAttemptAt: Date? = nil
+    /// Keep the capture time through a failed sign-in without keeping old readings.
+    var lastSuccessfulAt: Date? = nil
 
     var id: SourceKey { SourceKey(provider: provider, account: account?.id) }
 
@@ -31,20 +33,24 @@ struct ProviderState: Sendable, Equatable, Identifiable {
 
     /// Connection guidance shared by the popover and Overview.
     var connectionIssueMessage: String? {
+        connectionIssue.map { String(localized: $0) }
+    }
+
+    var connectionIssue: LocalizedStringResource? {
         guard let snapshot else { return nil }
         switch snapshot.status {
         case .available:
             return nil
         case .notAuthenticated where ProviderCatalog.definition(for: provider).apiKey != nil:
-            return String(localized: "\(displayName) rejected the connection. Sign in again or replace the credential in Settings › Providers.")
+            return "\(displayName) rejected the connection. Sign in again or replace the credential in Settings › Providers."
         case .notAuthenticated where account != nil:
-            return String(localized: "No sign-in or sessions in this account’s folder. Check it in Settings › Providers.")
+            return "No sign-in or sessions in this account’s folder. Check it in Settings › Providers."
         case .notAuthenticated:
-            return String(localized: "Sign in to \(displayName) to view usage")
+            return "Sign in to \(displayName) to view usage"
         case .unavailable:
-            return snapshot.quotaUnavailableReason?.message(for: provider) ?? String(localized: "Usage limits unavailable")
+            return snapshot.quotaUnavailableReason?.resource(for: provider) ?? "Usage limits unavailable"
         case .notInstalled:
-            return String(localized: "\(displayName) isn’t installed")
+            return "\(displayName) isn’t installed"
         }
     }
 }

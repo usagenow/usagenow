@@ -38,6 +38,11 @@ struct MenuBarContentView: View {
                     if let accountSets { AccountSetsPicker(sets: accountSets, privacyMode: privacyMode).controlSize(.small) }
                     Spacer()
                     if let preferences {
+                        if preferences.notifiesAboutLimits && !privacyMode {
+                            SnoozeMenu(preferences: preferences,
+                                       states: store.states.filter { store.enabledProviders.contains($0.provider) },
+                                       now: context.date, iconOnly: true)
+                        }
                         Button { preferences.privacyMode.toggle() } label: {
                             Image(systemName: privacyMode ? "eye.slash.fill" : "eye")
                         }
@@ -96,8 +101,9 @@ struct MenuBarContentView: View {
                     }
                     ForEach(states) { state in
                         ProviderUsageView(state: state.presented(privacyMode: privacyMode, among: store.states),
-                                          now: now, serviceHealth: serviceHealth?.readings[state.provider]) {
-                            Task { await store.refresh(only: [state.provider], trigger: .manual) }
+                                          now: now, serviceHealth: serviceHealth?.readings[state.provider],
+                                          compact: preferences?.compactMode == true) {
+                            Task { await store.refresh(sources: [state.id], trigger: .manual) }
                         }
                         if state.id != states.last?.id {
                             Divider().padding(.horizontal, 14)

@@ -202,6 +202,7 @@ final class AppState {
             APIKeyProvider.elevenLabs(keys: apiKeys),
             APIKeyProvider.zai(keys: apiKeys),
             APIKeyProvider.miniMax(keys: apiKeys),
+            APIKeyProvider.v0(keys: apiKeys),
             APIKeyProvider.organizationCosts(.openAIAPI, keys: apiKeys),
             APIKeyProvider.organizationCosts(.anthropicAPI, keys: apiKeys),
         ]
@@ -483,9 +484,16 @@ final class AppState {
         notifyAboutLimits()
     }
 
-    private func publishWidget() {
+    var widgetSupport: WidgetSupport {
+        WidgetSupport(recovery: widgetUpgradeRecovery, store: widgetSnapshots.store) { [weak self] in
+            self?.publishWidget(forRepair: true) ?? false
+        }
+    }
+
+    @discardableResult
+    private func publishWidget(forRepair: Bool = false) -> Bool {
         // The widget only ever sees what this writer publishes.
-        widgetSnapshots.update(
+        return widgetSnapshots.update(
             states: store.states,
             enabledProviders: store.enabledProviders,
             style: preferences.usageAmountStyle,
@@ -494,7 +502,8 @@ final class AppState {
             privacyMode: preferences.privacyMode,
             followedSelectionIDs: accountSets.active.map { _ in
                 accountSets.displaying(store.states, enabled: store.enabledProviders).map(WidgetSnapshotWriter.selectionID)
-            }
+            },
+            forRepair: forRepair
         )
     }
 
