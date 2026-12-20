@@ -716,3 +716,56 @@ actor StubTransport: HTTPTransport {
         return (Data(body.utf8), response)
     }
 }
+
+/// An added account reads its limits with its own folder's sign-in.
+struct ClaudeAddedAccountLimitsTests {
+    private func account(_ dir: TemporaryDirectory) throws -> ProviderAccount {
+        try dir.write(".claude.json", text: ClaudeProfileFixture.pro)
+        return ProviderAccount(id: "work", provider: .claudeCode, name: "Work", folder: dir.url.path)
+    }
+
+    @Test func eachFolderHasItsOwnKeychainItem() {
+        #expect(KeychainClaudeCredentialSource().service == "Claude Code-credentials")
+        // `printf %s /Users/me/.claude-work | shasum -a 256`
+        #expect(KeychainClaudeCredentialSource.service(forConfigDirectory: "/Users/me/.claude-work") == "Claude Code-credentials-1e91dd84")
+    }
+
+    @Test func showsTheAccountsOwnLimits() async throws {
+        let dir = try TemporaryDirectory()
+        let transport = StubTransport(status: 200, body: ClaudeUsageFixture.full)
+        let client = ClaudeUsageLimitsClient(credentials: StubCredentials(token: "work-token"), transport: transport)
+        let provider = ClaudeCodeProvider.reading(try account(dir), limitsClient: client, limitsEnabled: FeatureSwitch(true))
+
+        let snapshot = try await provider.fetchSnapshot(trigger: .automatic)
+        #expect(snapshot.windows.count == 3)
+        #expect(await transport.requests.first?.value(forHTTPHeaderField: "Authorization") == "Bearer work-token")
+    }
+
+    @Test func readsNoSignInWhileTheSettingIsOff() async throws {
+        let dir = try TemporaryDirectory()
+        let credentials = StubCredentials(token: "work-token")
+        let client = ClaudeUsageLimitsClient(credentials: credentials, transport: StubTransport(status: 200, body: ClaudeUsageFixture.full))
+        let provider = ClaudeCodeProvider.reading(try account(dir), limitsClient: client)
+
+        let snapshot = try await provider.fetchSnapshot(trigger: .manual)
+        #expect(snapshot.windows.isEmpty)
+        #expect(await credentials.reads == 0)
+    }
+
+    @Test func resettingForgetsTheSignInAndStoredLimits() async throws {
+        let dir = try TemporaryDirectory()
+        let credentials = StubCredentials(token: "work-token")
+        let stored = MemoryQuotaStore()
+        let client = ClaudeUsageLimitsClient(
+            credentials: credentials, transport: StubTransport(status: 200, body: ClaudeUsageFixture.full), lastKnownLimits: stored.store
+        )
+        let provider = ClaudeCodeProvider.reading(try account(dir), limitsClient: client, limitsEnabled: FeatureSwitch(true))
+
+        _ = try await provider.fetchSnapshot(trigger: .automatic)
+        #expect(stored.stored != nil)
+        await provider.resetLimits()
+        #expect(stored.stored == nil)
+        _ = try await provider.fetchSnapshot(trigger: .automatic)
+        #expect(await credentials.reads == 2)
+    }
+}

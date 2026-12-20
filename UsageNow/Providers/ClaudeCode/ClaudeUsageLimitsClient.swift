@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// EXPERIMENTAL — off unless the user turns on "Fetch Claude usage limits".
@@ -6,7 +7,8 @@ import Foundation
 /// command reads them from Anthropic's undocumented endpoint
 /// `GET https://api.anthropic.com/api/oauth/usage`, authenticated with the
 /// Claude Code OAuth access token from the login keychain
-/// (`Claude Code-credentials`). This client does the same.
+/// (`Claude Code-credentials`, or an added account's own item). This client
+/// does the same.
 ///
 /// Guarantees:
 /// - The keychain is only read after the feature is enabled.
@@ -201,12 +203,25 @@ actor ClaudeUsageLimitsClient {
 /// to disk or logged, and only the access token and its expiry are kept.
 struct KeychainClaudeCredentialSource: CredentialSource {
     static let service = "Claude Code-credentials"
+
+    /// The item to read: the default sign-in, or an added account's.
+    var service = Self.service
+
+    /// With `CLAUDE_CONFIG_DIR` set, Claude Code appends the first 8 hex
+    /// digits of the folder path's SHA-256 to the item's name. This naming
+    /// is undocumented; if it changes, the item isn't found and the limits
+    /// show as unavailable.
+    static func service(forConfigDirectory folder: String) -> String {
+        let digest = SHA256.hash(data: Data(folder.precomposedStringWithCanonicalMapping.utf8))
+        return service + "-" + digest.map { String(format: "%02x", $0) }.joined().prefix(8)
+    }
+
     /// Long enough for someone to answer a prompt, should one ever appear.
     static let timeout: TimeInterval = 60
     static let itemNotFoundStatus = SecurityTool.itemNotFoundStatus
 
     func lookup() async throws -> CredentialLookup {
-        let result = await SecurityTool.readPassword(service: Self.service, account: NSUserName(), timeout: Self.timeout)
+        let result = await SecurityTool.readPassword(service: service, account: NSUserName(), timeout: Self.timeout)
         return Self.lookup(exitStatus: result.exitStatus, output: result.output)
     }
 
@@ -224,7 +239,7 @@ struct KeychainClaudeCredentialSource: CredentialSource {
     }
 
     func lastModified() async -> Date? {
-        KeychainItem.modificationDate(service: Self.service)
+        KeychainItem.modificationDate(service: service)
     }
 }
 

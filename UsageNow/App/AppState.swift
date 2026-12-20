@@ -132,13 +132,17 @@ final class AppState {
         )
         let apiKeys = KeychainAPIKeyStore()
         let isMocked = usesMockProviders(defaults: defaults)
+        // UserDefaults is thread-safe, but isn't annotated as Sendable.
+        nonisolated(unsafe) let accountDefaults = defaults
         return AppState(
             providers: makeProviders(defaults: defaults, claudeLimits: claudeLimits, apiKeys: apiKeys),
             defaults: defaults,
             telemetryConfiguration: .current(defaults: defaults),
             claudeLimits: claudeLimits,
             apiKeys: apiKeys,
-            accountProvider: { isMocked ? nil : makeAccountProvider($0, apiKeys: apiKeys) }
+            accountProvider: { account in
+                isMocked ? nil : makeAccountProvider(account, defaults: accountDefaults, claudeLimitsEnabled: claudeLimits.isEnabled, apiKeys: apiKeys)
+            }
         )
     }
 
@@ -149,10 +153,22 @@ final class AppState {
     }
 
     /// The provider that reads an added account.
-    nonisolated static func makeAccountProvider(_ account: ProviderAccount, apiKeys: any APIKeyStoring) -> (any UsageProvider)? {
+    nonisolated static func makeAccountProvider(
+        _ account: ProviderAccount,
+        defaults: UserDefaults,
+        claudeLimitsEnabled: FeatureSwitch,
+        apiKeys: any APIKeyStoring
+    ) -> (any UsageProvider)? {
         switch account.provider {
         case .codex: CodexProvider.reading(account)
-        case .claudeCode: ClaudeCodeProvider.reading(account)
+        case .claudeCode: ClaudeCodeProvider.reading(
+            account,
+            limitsClient: ClaudeUsageLimitsClient(
+                credentials: KeychainClaudeCredentialSource(service: KeychainClaudeCredentialSource.service(forConfigDirectory: account.folder ?? "")),
+                lastKnownLimits: .userDefaults(defaults, key: "experimental.claudeLastKnownLimits.\(account.id)")
+            ),
+            limitsEnabled: claudeLimitsEnabled
+        )
         default: APIKeyProvider.connected(account.provider, keys: apiKeys)?.reading(account)
         }
     }
@@ -220,7 +236,7 @@ final class AppState {
             Task { @MainActor [weak self] in self?.notifyAboutLimits() }
         }
         claudeLimits?.isEnabled.isOn = preferences.fetchClaudeUsageLimits && providerPreferences.isEnabled(.claudeCode)
-        if let claudeLimits, !claudeLimits.isEnabled.isOn { Task { await claudeLimits.client.reset() } }
+        if let claudeLimits, !claudeLimits.isEnabled.isOn { Task { await resetClaudeLimits() } }
         if !firstRun.needsSetup { startReadings() }
         applyAppearance()
         if preferences.privacyMode { publishWidget() }
@@ -328,8 +344,8 @@ final class AppState {
         let allowsClaude = enabled.contains(.claudeCode) && preferences.fetchClaudeUsageLimits
         let resetClaude = claudeLimits?.isEnabled.isOn == true && !allowsClaude
         claudeLimits?.isEnabled.isOn = allowsClaude
-        Task { [store, claudeLimits] in
-            if resetClaude { await claudeLimits?.client.reset() }
+        Task { [store] in
+            if resetClaude { await resetClaudeLimits() }
             await store.setEnabledProviders(enabled)
         }
     }
@@ -366,6 +382,7 @@ final class AppState {
         if ProviderAccount.kind(for: account.provider) == .apiKey {
             try await connections.save(nil, for: SourceKey(provider: account.provider, account: account.id))
         }
+        await (accountProviders[account] as? ClaudeCodeProvider)?.resetLimits()
         limitNotifier.forget(SourceKey(provider: account.provider, account: account.id))
         financialNotifier.forget(SourceKey(provider: account.provider, account: account.id))
         providerPreferences.removeAccount(id: account.id)
@@ -382,13 +399,23 @@ final class AppState {
         guard let claudeLimits else { return }
         let isEnabled = preferences.fetchClaudeUsageLimits && providerPreferences.isEnabled(.claudeCode)
         if !isEnabled {
-            store.connectionDidChange(provider: .claudeCode, account: nil)
-            limitNotifier.forget(SourceKey(provider: .claudeCode))
+            for account in [nil] + providerPreferences.accounts.filter({ $0.provider == .claudeCode }).map({ Optional($0.id) }) {
+                store.connectionDidChange(provider: .claudeCode, account: account)
+                limitNotifier.forget(SourceKey(provider: .claudeCode, account: account))
+            }
         }
         claudeLimits.isEnabled.isOn = isEnabled
         Task { [store] in
-            if !isEnabled { await claudeLimits.client.reset() }
+            if !isEnabled { await resetClaudeLimits() }
             await store.refresh(only: [.claudeCode], trigger: isEnabled ? .manual : .automatic)
+        }
+    }
+
+    /// Forgets every Claude Code account's sign-in and last known limits.
+    private func resetClaudeLimits() async {
+        await claudeLimits?.client.reset()
+        for case let provider as ClaudeCodeProvider in accountProviders.values {
+            await provider.resetLimits()
         }
     }
 

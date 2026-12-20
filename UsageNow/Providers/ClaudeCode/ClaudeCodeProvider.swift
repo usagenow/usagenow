@@ -37,12 +37,25 @@ struct ClaudeCodeProvider: UsageProvider {
     }
 
     /// An added account: Claude Code as it runs with `CLAUDE_CONFIG_DIR`
-    /// set to the account's folder. Limits come only from the limits it
-    /// records hitting: the experimental limits source reads the first
-    /// account's sign-in.
-    static func reading(_ account: ProviderAccount) -> ClaudeCodeProvider {
+    /// set to the account's folder, with that folder's own sign-in for the
+    /// experimental limits source.
+    static func reading(
+        _ account: ProviderAccount,
+        limitsClient: ClaudeUsageLimitsClient? = nil,
+        limitsEnabled: FeatureSwitch = FeatureSwitch(false)
+    ) -> ClaudeCodeProvider {
         let folder = account.folder ?? ""
-        return ClaudeCodeProvider(account: account, discover: { .discover(environment: ["CLAUDE_CONFIG_DIR": folder]) })
+        return ClaudeCodeProvider(
+            account: account,
+            discover: { .discover(environment: ["CLAUDE_CONFIG_DIR": folder]) },
+            limitsClient: limitsClient,
+            limitsEnabled: limitsEnabled
+        )
+    }
+
+    /// Forgets the sign-in and the last known limits, stored ones included.
+    func resetLimits() async {
+        await limitsClient?.reset()
     }
 
     func fetchSnapshot(trigger: RefreshTrigger) async throws -> ProviderSnapshot {
