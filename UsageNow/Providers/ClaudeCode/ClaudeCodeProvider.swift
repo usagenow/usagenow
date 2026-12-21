@@ -38,7 +38,7 @@ struct ClaudeCodeProvider: UsageProvider {
 
     /// An added account: Claude Code as it runs with `CLAUDE_CONFIG_DIR`
     /// set to the account's folder, with that folder's own sign-in for the
-    /// experimental limits source.
+    /// experimental limits source once the person turned it on for the account.
     static func reading(
         _ account: ProviderAccount,
         limitsClient: ClaudeUsageLimitsClient? = nil,
@@ -51,11 +51,6 @@ struct ClaudeCodeProvider: UsageProvider {
             limitsClient: limitsClient,
             limitsEnabled: limitsEnabled
         )
-    }
-
-    /// Forgets the sign-in and the last known limits, stored ones included.
-    func resetLimits() async {
-        await limitsClient?.reset()
     }
 
     func fetchSnapshot(trigger: RefreshTrigger) async throws -> ProviderSnapshot {
@@ -75,7 +70,7 @@ struct ClaudeCodeProvider: UsageProvider {
         var limits: QuotaCache<[UsageWindow]>.Entry?
         var availability = QuotaSourceAvailability.disabled
         if let limitsClient, limitsEnabled.isOn, profile.isSignedIn {
-            limits = await limitsClient.windows(trigger: trigger, now: now)
+            limits = await limitsClient.windows(trigger: trigger, ifEnabled: limitsEnabled, now: now)
             availability = await limitsClient.availability
             if !limitsEnabled.isOn { limits = nil; availability = .disabled }
         }

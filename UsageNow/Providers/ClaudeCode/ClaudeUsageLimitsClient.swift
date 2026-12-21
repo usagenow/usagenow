@@ -67,7 +67,15 @@ actor ClaudeUsageLimitsClient {
     }
 
     /// Cached or freshly fetched windows, or `nil` when unavailable.
-    func windows(trigger: RefreshTrigger, now: @escaping @Sendable () -> Date) async -> QuotaCache<[UsageWindow]>.Entry? {
+    ///
+    /// The switch is read here, on the actor: turning it off and then calling
+    /// `reset()` stops a refresh whether it's already in here or still on its way.
+    func windows(
+        trigger: RefreshTrigger,
+        ifEnabled isEnabled: FeatureSwitch = FeatureSwitch(true),
+        now: @escaping @Sendable () -> Date
+    ) async -> QuotaCache<[UsageWindow]>.Entry? {
+        guard isEnabled.isOn else { return nil }
         let requestGeneration = generation
         if trigger == .manual { keychainHold = .none }
         return await cache.value(trigger: trigger, now: now) { [self] in

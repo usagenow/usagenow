@@ -184,7 +184,7 @@ The last 30 days of token and credit activity are computed from the same files e
 
 UsageNow honors `CODEX_HOME` and `CLAUDE_CONFIG_DIR` when they’re set.
 
-**Added accounts.** In **Settings › Providers**, Codex and Claude Code accept more folders — each read exactly like the first, as the tool would with `CODEX_HOME` or `CLAUDE_CONFIG_DIR` pointing at it — and the API key providers accept more keys, kept and sent like the first. An account's name is the label you type; UsageNow never reads an account's own name or email, and the diagnostic report numbers accounts rather than naming them. With **Fetch Claude usage limits** on, each added Claude Code account’s limits are read with that folder’s own sign-in. Claude Code names the keychain item after the exact `CLAUDE_CONFIG_DIR` path, so choose the same path you start it with.
+**Added accounts.** In **Settings › Providers**, Codex and Claude Code accept more folders — each read exactly like the first, as the tool would with `CODEX_HOME` or `CLAUDE_CONFIG_DIR` pointing at it — and the API key providers accept more keys, kept and sent like the first. An account's name is the label you type; UsageNow never reads an account's own name or email, and the diagnostic report numbers accounts rather than naming them. An added Claude Code account stays local-only until you turn it on under **Settings › General › Fetch Claude usage limits**, for all added accounts or one by one; its limits are then read with that folder’s own sign-in. Claude Code names the keychain item after the exact `CLAUDE_CONFIG_DIR` path, so choose the same path you start it with.
 
 ### Team plans
 

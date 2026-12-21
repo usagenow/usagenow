@@ -751,21 +751,4 @@ struct ClaudeAddedAccountLimitsTests {
         #expect(snapshot.windows.isEmpty)
         #expect(await credentials.reads == 0)
     }
-
-    @Test func resettingForgetsTheSignInAndStoredLimits() async throws {
-        let dir = try TemporaryDirectory()
-        let credentials = StubCredentials(token: "work-token")
-        let stored = MemoryQuotaStore()
-        let client = ClaudeUsageLimitsClient(
-            credentials: credentials, transport: StubTransport(status: 200, body: ClaudeUsageFixture.full), lastKnownLimits: stored.store
-        )
-        let provider = ClaudeCodeProvider.reading(try account(dir), limitsClient: client, limitsEnabled: FeatureSwitch(true))
-
-        _ = try await provider.fetchSnapshot(trigger: .automatic)
-        #expect(stored.stored != nil)
-        await provider.resetLimits()
-        #expect(stored.stored == nil)
-        _ = try await provider.fetchSnapshot(trigger: .automatic)
-        #expect(await credentials.reads == 2)
-    }
 }
