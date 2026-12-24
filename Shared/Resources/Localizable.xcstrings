@@ -36827,6 +36827,234 @@
           }
         }
       }
+    },
+    "Added accounts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzugefügte Accounts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuentas añadidas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes ajoutés"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חשבונות שנוספו"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加したアカウント"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қосылған аккаунттар"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 계정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegevoegde accounts"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contas adicionadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавленные аккаунты"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eklenen hesaplar"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qoşilgan akkauntlar"
+          }
+        }
+      }
+    },
+    "All added accounts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle hinzugefügten Accounts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las cuentas añadidas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les comptes ajoutés"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כל החשבונות שנוספו"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加したすべてのアカウント"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Барлық қосылған аккаунттар"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 모든 계정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle toegevoegde accounts"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as contas adicionadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все добавленные аккаунты"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eklenen tüm hesaplar"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barça qoşilgan akkauntlar"
+          }
+        }
+      }
+    },
+    "For each account you turn on, UsageNow reads its Claude Code access token from Keychain and sends it to api.anthropic.com to fetch its limits. Until then, only usage saved on this Mac is shown, including limits you’ve already reached." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für jeden Account, den du aktivierst, liest UsageNow dessen Claude Code-Zugriffstoken aus dem Schlüsselbund und sendet es an api.anthropic.com, um die Limits abzurufen. Bis dahin wird nur die auf diesem Mac gespeicherte Nutzung angezeigt, einschließlich bereits erreichter Limits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cada cuenta que actives, UsageNow lee su token de acceso de Claude Code del Llavero y lo envía a api.anthropic.com para obtener sus límites. Hasta entonces, solo se muestra el uso guardado en este Mac, incluidos los límites que ya hayas alcanzado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour chaque compte que vous activez, UsageNow lit son jeton d’accès Claude Code dans le trousseau et l’envoie à api.anthropic.com pour récupérer ses limites. D’ici là, seule l’utilisation enregistrée sur ce Mac est affichée, y compris les limites déjà atteintes."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עבור כל חשבון שמפעילים, UsageNow קורא את אסימון הגישה של Claude Code מצרור המפתחות ושולח אותו אל api.anthropic.com כדי לקבל את המגבלות שלו. עד אז מוצג רק השימוש השמור ב־Mac הזה, כולל מגבלות שכבר הגעת אליהן."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにしたアカウントごとに、UsageNowはキーチェーンからClaude Codeのアクセストークンを読み取り、制限を取得するためにapi.anthropic.comへ送信します。オンにするまでは、すでに達した制限も含め、このMacに保存されている使用状況のみが表示されます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сіз қосқан әр аккаунт үшін UsageNow оның Claude Code қатынасу токенін Keychain-нен оқып, лимиттерін алу үшін api.anthropic.com мекенжайына жібереді. Оған дейін тек осы Mac-та сақталған пайдалану деректері, соның ішінде бұрын жеткен лимиттер көрсетіледі."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜는 계정마다 UsageNow가 키체인에서 해당 계정의 Claude Code 액세스 토큰을 읽고 api.anthropic.com으로 보내 한도를 가져옵니다. 그 전까지는 이미 도달한 한도를 포함해 이 Mac에 저장된 사용량만 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor elk account dat je inschakelt, leest UsageNow het Claude Code-toegangstoken uit Sleutelhanger en stuurt het naar api.anthropic.com om de limieten op te halen. Tot die tijd wordt alleen het op deze Mac opgeslagen gebruik getoond, inclusief limieten die je al hebt bereikt."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cada conta que você ativar, o UsageNow lê o token de acesso do Claude Code nas Chaves e o envia para api.anthropic.com para obter os limites. Até lá, só é mostrado o uso salvo neste Mac, incluindo os limites que você já atingiu."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для каждого включённого аккаунта UsageNow читает его токен доступа Claude Code из Связки ключей и отправляет его на api.anthropic.com, чтобы получить лимиты. До этого показывается только использование, сохранённое на этом Mac, включая уже достигнутые лимиты."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UsageNow, açtığınız her hesabın Claude Code erişim belirtecini Anahtar Zinciri’nden okur ve limitlerini almak için api.anthropic.com adresine gönderir. O zamana kadar, ulaştığınız limitler dahil yalnızca bu Mac’te kayıtlı kullanım gösterilir."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siz yoqqan har bir akkaunt uçun UsageNow uning Claude Code kiriş tokenini Keychain’dan öqiydi va limitlarini oliş uçun api.anthropic.com manziliga yuboradi. Ungaça faqat şu Mac’da saqlangan sarf, jumladan allaqaçon yetilgan limitlar körsatiladi."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

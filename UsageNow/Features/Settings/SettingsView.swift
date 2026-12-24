@@ -307,6 +307,9 @@ struct GeneralSettingsView: View {
                     if preferences.fetchClaudeUsageLimits, let issue = quotaIssue(.claudeCode) {
                         retryRow(issue, provider: .claudeCode)
                     }
+                    if preferences.fetchClaudeUsageLimits {
+                        ClaudeLimitsAccountsView(preferences: preferences, accounts: providerPreferences.accounts(for: .claudeCode))
+                    }
                 } header: {
                     Text("Claude usage limits — Experimental")
                 }
@@ -326,6 +329,48 @@ struct GeneralSettingsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// Which added Claude Code accounts may have their limits fetched: all at
+/// once, or one by one. Shows nothing until an account is added.
+struct ClaudeLimitsAccountsView: View {
+    @Bindable var preferences: AppPreferences
+    let accounts: [ProviderAccount]
+
+    var body: some View {
+        if !accounts.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Added accounts")
+                Text("For each account you turn on, UsageNow reads its Claude Code access token from Keychain and sends it to api.anthropic.com to fetch its limits. Until then, only usage saved on this Mac is shown, including limits you’ve already reached.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // Privacy Mode hides account names, so only the shared switch is left.
+            if accounts.count > 1 || preferences.privacyMode {
+                Toggle("All added accounts", isOn: binding(for: accounts))
+            }
+            if !preferences.privacyMode {
+                ForEach(accounts) { account in
+                    Toggle(isOn: binding(for: [account])) {
+                        Text(verbatim: account.name)
+                        Text(verbatim: account.folder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "")
+                    }
+                }
+            }
+        }
+    }
+
+    /// On while every one of `accounts` is on.
+    private func binding(for accounts: [ProviderAccount]) -> Binding<Bool> {
+        let ids = Set(accounts.map(\.id))
+        return Binding(
+            get: { preferences.claudeLimitsAccounts.isSuperset(of: ids) },
+            set: { isOn in
+                if isOn { preferences.claudeLimitsAccounts.formUnion(ids) } else { preferences.claudeLimitsAccounts.subtract(ids) }
+            }
+        )
     }
 }
 

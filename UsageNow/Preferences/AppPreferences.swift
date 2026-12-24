@@ -20,6 +20,7 @@ final class AppPreferences {
         static let showsActivityHistory = "showsActivityHistory"
         static let showsServiceStatus = "showsServiceStatus"
         static let fetchClaudeUsageLimits = "experimental.fetchClaudeUsageLimits"
+        static let claudeLimitsAccounts = "experimental.claudeLimitsAccounts"
         static let notifiesAboutLimits = "notifiesAboutLimits"
         static let notificationPolicy = "notificationPolicy.v1"
         static let financialPolicy = "financialPolicy.v1"
@@ -106,6 +107,13 @@ final class AppPreferences {
         didSet { defaults.set(fetchClaudeUsageLimits, forKey: Key.fetchClaudeUsageLimits) }
     }
 
+    /// The added Claude Code accounts, by ID, whose limits may be fetched too.
+    /// Each is turned on by the person; `fetchClaudeUsageLimits` alone covers
+    /// only the default sign-in.
+    var claudeLimitsAccounts: Set<String> {
+        didSet { defaults.set(claudeLimitsAccounts.sorted(), forKey: Key.claudeLimitsAccounts) }
+    }
+
     /// Notifications when a limit runs low and when it resets. Off by default.
     var notifiesAboutLimits: Bool {
         didSet { defaults.set(notifiesAboutLimits, forKey: Key.notifiesAboutLimits) }
@@ -141,6 +149,7 @@ final class AppPreferences {
         showsActivityHistory = defaults.object(forKey: Key.showsActivityHistory) as? Bool ?? true
         showsServiceStatus = defaults.bool(forKey: Key.showsServiceStatus)
         fetchClaudeUsageLimits = defaults.bool(forKey: Key.fetchClaudeUsageLimits)
+        claudeLimitsAccounts = Set(defaults.stringArray(forKey: Key.claudeLimitsAccounts) ?? [])
         notifiesAboutLimits = defaults.bool(forKey: Key.notifiesAboutLimits)
         notificationPolicy = defaults.data(forKey: Key.notificationPolicy)
             .flatMap { try? JSONDecoder().decode(NotificationPolicy.self, from: $0) } ?? NotificationPolicy()

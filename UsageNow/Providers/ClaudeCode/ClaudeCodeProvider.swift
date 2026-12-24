@@ -37,12 +37,20 @@ struct ClaudeCodeProvider: UsageProvider {
     }
 
     /// An added account: Claude Code as it runs with `CLAUDE_CONFIG_DIR`
-    /// set to the account's folder. Limits come only from the limits it
-    /// records hitting: the experimental limits source reads the first
-    /// account's sign-in.
-    static func reading(_ account: ProviderAccount) -> ClaudeCodeProvider {
+    /// set to the account's folder, with that folder's own sign-in for the
+    /// experimental limits source once the person turned it on for the account.
+    static func reading(
+        _ account: ProviderAccount,
+        limitsClient: ClaudeUsageLimitsClient? = nil,
+        limitsEnabled: FeatureSwitch = FeatureSwitch(false)
+    ) -> ClaudeCodeProvider {
         let folder = account.folder ?? ""
-        return ClaudeCodeProvider(account: account, discover: { .discover(environment: ["CLAUDE_CONFIG_DIR": folder]) })
+        return ClaudeCodeProvider(
+            account: account,
+            discover: { .discover(environment: ["CLAUDE_CONFIG_DIR": folder]) },
+            limitsClient: limitsClient,
+            limitsEnabled: limitsEnabled
+        )
     }
 
     func fetchSnapshot(trigger: RefreshTrigger) async throws -> ProviderSnapshot {
@@ -62,7 +70,7 @@ struct ClaudeCodeProvider: UsageProvider {
         var limits: QuotaCache<[UsageWindow]>.Entry?
         var availability = QuotaSourceAvailability.disabled
         if let limitsClient, limitsEnabled.isOn, profile.isSignedIn {
-            limits = await limitsClient.windows(trigger: trigger, now: now)
+            limits = await limitsClient.windows(trigger: trigger, ifEnabled: limitsEnabled, now: now)
             availability = await limitsClient.availability
             if !limitsEnabled.isOn { limits = nil; availability = .disabled }
         }
