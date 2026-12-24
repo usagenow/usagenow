@@ -28,20 +28,15 @@ struct RefreshButton: View {
     let isRefreshing: Bool
     let action: () -> Void
 
-    @State private var sweep = Angle.zero
-
     private var title: LocalizedStringKey { isRefreshing ? "Refreshing…" : "Refresh" }
 
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle()
-                    .trim(from: 0, to: 0.72)
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-                    .rotationEffect(sweep)
-                    .frame(width: 21, height: 21)
-                    .opacity(isRefreshing ? 1 : 0)
-                    .scaleEffect(isRefreshing ? 1 : 0.7)
+                if isRefreshing {
+                    RefreshArc()
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                }
 
                 Image(systemName: "arrow.trianglehead.clockwise")
                     .font(.system(size: isRefreshing ? 10.5 : 13, weight: isRefreshing ? .semibold : .medium))
@@ -53,15 +48,29 @@ struct RefreshButton: View {
         .buttonStyle(HoverHighlightButtonStyle(cornerRadius: 6))
         .help(title)
         .accessibilityLabel(title)
-        .task(id: isRefreshing) {
-            guard isRefreshing else {
-                sweep = .zero
-                return
+    }
+}
+
+/// The arc that sweeps around the refresh arrow.
+///
+/// It exists only while a refresh runs. Resetting the angle doesn't end a
+/// `repeatForever` animation: hidden with opacity, the arc would keep every
+/// popover laying out on each frame, even with its window closed. Removing the
+/// view ends the animation with it.
+private struct RefreshArc: View {
+    @State private var sweep = Angle.zero
+
+    var body: some View {
+        Circle()
+            .trim(from: 0, to: 0.72)
+            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            .rotationEffect(sweep)
+            .frame(width: 21, height: 21)
+            .onAppear {
+                withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) {
+                    sweep = .degrees(360)
+                }
             }
-            withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) {
-                sweep = .degrees(360)
-            }
-        }
     }
 }
 
