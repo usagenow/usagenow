@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.4.2
+
+### Added
+
+- Gebruikslimieten voor extra Claude Code-accounts. Schakel in Instellingen › Algemeen de optie ‘Claude-gebruikslimieten ophalen’ in en kies de gewenste accounts. Zolang je een extra account niet inschakelt, zie je alleen lokale gegevens. Dit geldt ook voor eerder toegevoegde accounts.
+
 ## 1.4.1
 
 ### Fixed

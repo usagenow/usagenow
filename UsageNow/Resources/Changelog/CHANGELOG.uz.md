@@ -1,3 +1,9 @@
+## 1.4.2
+
+### Added
+
+- Qöşimça Claude Code akkauntlari uçun foydalaniş limitlari. “Sozlamalar › Umumiy” bölimida “Claude limitlarini oliş”ni yoqing va kerakli akkauntlarni tanlang. Har bir akkauntga ruxsat bermaguningizça faqat mahalliy ma’lumotlar körsatiladi. Bu yangilanişdan oldin qoşilgan akkauntlarga ham tegişli.
+
 ## 1.4.1
 
 ### Fixed

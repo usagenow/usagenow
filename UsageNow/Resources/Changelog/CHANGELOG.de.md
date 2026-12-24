@@ -2,6 +2,12 @@
 
 What's New in German: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.2
+
+### Added
+
+- Nutzungslimits für weitere Claude Code-Accounts. Aktiviere unter „Einstellungen › Allgemein“ die Option „Claude-Nutzungslimits abrufen“ und wähle die gewünschten Accounts aus. Für jeden zusätzlichen Account zeigt UsageNow bis zur Freigabe nur lokale Daten an. Das gilt auch für bereits eingerichtete Accounts.
+
 ## 1.4.1
 
 ### Fixed

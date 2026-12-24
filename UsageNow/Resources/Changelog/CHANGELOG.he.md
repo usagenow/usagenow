@@ -2,6 +2,12 @@
 
 What's New in Hebrew: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.2
+
+### Added
+
+- מגבלות שימוש בחשבונות Claude Code נוספים. בהגדרות › כללי, הפעילו את ״קבלת מגבלות השימוש של Claude״ ובחרו אילו חשבונות לכלול. עד להפעלת כל חשבון יוצגו רק הנתונים המקומיים שלו, גם אם נוסף לפני העדכון.
+
 ## 1.4.1
 
 ### Fixed

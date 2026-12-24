@@ -2,6 +2,12 @@
 
 What's New in Korean: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.2
+
+### Added
+
+- 추가한 Claude Code 계정의 사용 한도를 확인할 수 있습니다. 설정 › 일반에서 ‘Claude 사용 한도 가져오기’를 켜고 원하는 계정을 선택하세요. 업데이트 전에 추가한 계정도 각각 활성화하기 전까지는 로컬 데이터만 표시됩니다.
+
 ## 1.4.1
 
 ### Fixed

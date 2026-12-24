@@ -2,6 +2,16 @@
 
 All notable changes to UsageNow. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.4.2
+
+### Added
+
+- Usage limits for added Claude Code accounts. In Settings › General, turn on Fetch Claude usage limits, then choose which added accounts to include. Each account stays local-only until you enable it, even if you added it before this update.
+
+### Special Thanks
+
+- [@ReBel-devv](https://github.com/ReBel-devv) · [PR #3](https://github.com/usagenow/usagenow/pull/3)
+
 ## 1.4.1
 
 ### Fixed

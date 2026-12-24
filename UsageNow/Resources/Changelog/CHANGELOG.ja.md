@@ -2,6 +2,12 @@
 
 What's New in Japanese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.2
+
+### Added
+
+- 追加した Claude Code アカウントの使用制限に対応しました。 「設定 › 一般」で「Claudeの使用制限を取得」をオンにし、対象のアカウントを選択してください。アップデート前に追加したアカウントも含め、各アカウントを有効にするまではローカルデータのみが表示されます。
+
 ## 1.4.1
 
 ### Fixed

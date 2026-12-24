@@ -1,3 +1,9 @@
+## 1.4.2
+
+### Added
+
+- Ek Claude Code hesapları için kullanım limitleri. Ayarlar › Genel bölümünde “Claude kullanım limitlerini al” seçeneğini açıp dahil etmek istediğiniz hesapları seçin. Her hesap için izin verene kadar yalnızca yerel veriler gösterilir. Bu, güncellemeden önce eklenen hesaplar için de geçerlidir.
+
 ## 1.4.1
 
 ### Fixed

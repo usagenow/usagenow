@@ -16,6 +16,10 @@ A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cas
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
 
+## New in 1.4.2
+
+You can now see usage limits for each added Claude Code account. In Settings › General, turn on Fetch Claude usage limits, then choose which added accounts to include. Each account stays local-only until you enable it, even if you added it before this update.
+
 ## New in 1.4.1
 
 The refresh indicator now stops when the refresh finishes, even if you closed the menu bar popover while it was running. This prevents the hidden animation from using CPU while UsageNow is idle.
@@ -329,6 +333,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security issue, see [SECURIT
 ## Special Thanks
 
 See all contributors in **Settings › About › Special Thanks** or on [usagenow.com](https://usagenow.com/special-thanks).
+
+Thank you to [@ReBel-devv](https://github.com/ReBel-devv) for adding per-account Claude Code limits, making access opt-in and testing what happens when an account is removed during a refresh in [PR #3](https://github.com/usagenow/usagenow/pull/3).
 
 Thank you to [@kanavnet](https://github.com/kanavnet) for tracking down the hidden animation, fixing it and adding a regression test in [PR #4](https://github.com/usagenow/usagenow/pull/4).
 

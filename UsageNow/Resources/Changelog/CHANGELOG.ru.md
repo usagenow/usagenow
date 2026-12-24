@@ -2,6 +2,12 @@
 
 What's New in Russian: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.2
+
+### Added
+
+- Лимиты для дополнительных аккаунтов Claude Code. В разделе «Настройки › Основные» включите «Получать лимиты Claude» и выберите нужные аккаунты. Пока вы не разрешите доступ, для каждого из них будут видны только локальные данные. Это касается и аккаунтов, добавленных до обновления.
+
 ## 1.4.1
 
 ### Fixed

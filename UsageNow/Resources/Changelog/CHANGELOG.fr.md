@@ -2,6 +2,12 @@
 
 What's New in French: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.2
+
+### Added
+
+- Limites d’utilisation des comptes Claude Code supplémentaires. Dans Réglages › Général, activez « Récupérer les limites d’utilisation de Claude », puis choisissez les comptes à inclure. Seules les données locales de chaque compte s’affichent tant que vous ne l’avez pas activé, même si vous l’aviez ajouté avant cette mise à jour.
+
 ## 1.4.1
 
 ### Fixed

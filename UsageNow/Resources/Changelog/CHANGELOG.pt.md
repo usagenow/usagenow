@@ -2,6 +2,12 @@
 
 What's New in Portuguese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.2
+
+### Added
+
+- Limites de uso de contas adicionais do Claude Code. Em Ajustes › Geral, ative “Obter limites de uso do Claude” e escolha as contas que deseja incluir. Até ativar cada conta, você verá apenas os dados locais dela, mesmo que a tenha adicionado antes desta atualização.
+
 ## 1.4.1
 
 ### Fixed
