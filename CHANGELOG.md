@@ -2,6 +2,16 @@
 
 All notable changes to UsageNow. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.4.1
+
+### Fixed
+
+- The refresh indicator now stops when the refresh finishes, even if you closed the menu bar popover while it was running. This prevents the hidden animation from using CPU while UsageNow is idle.
+
+### Special Thanks
+
+- [@kanavnet](https://github.com/kanavnet) · [PR #4](https://github.com/usagenow/usagenow/pull/4)
+
 ## 1.4.0
 
 ### Added

@@ -1,3 +1,9 @@
+## 1.4.1
+
+### Fixed
+
+- Yangilaniş vaqtida menyu satridagi oynani yopsangiz ham, yangilaniş tugaganida indikator töxtaydi. Yaşirin animatsiya endi kutiş rejimida protsessorga yuk tuşirmaydi.
+
 ## 1.4.0
 
 ### Added

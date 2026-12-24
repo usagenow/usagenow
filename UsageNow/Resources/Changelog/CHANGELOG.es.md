@@ -2,6 +2,12 @@
 
 What's New in Spanish: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- El indicador se detiene al terminar la actualización, aunque hayas cerrado el panel de la barra de menús durante el proceso. La animación oculta ya no consume CPU en reposo.
+
 ## 1.4.0
 
 ### Added

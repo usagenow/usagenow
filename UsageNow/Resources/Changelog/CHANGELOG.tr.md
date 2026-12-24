@@ -1,3 +1,9 @@
+## 1.4.1
+
+### Fixed
+
+- Yenileme sırasında menü çubuğundaki pencereyi kapatsanız bile işlem tamamlandığında gösterge durur. Gizli animasyon artık beklemede CPU kullanmıyor.
+
 ## 1.4.0
 
 ### Added

@@ -119,6 +119,27 @@ struct ChangelogTests {
         let translated = try #require(Changelog.bundled(in: .main, language: language))
         #expect(translated.releases.map(\.version) == english.releases.map(\.version))
         #expect(translated.releases.first != english.releases.first)
+        #expect(translated.credits == english.credits)
+    }
+
+    @Test func creditsAreSharedAcrossLanguagesAndListedOnceInAbout() {
+        let original = Changelog(markdown: """
+            ## 2
+            ### Special Thanks
+            - @one
+            ## 1
+            ### Special Thanks
+            - @one
+            - @two
+            """)
+        let localized = original.translated(by: Changelog(markdown: """
+            ## 2
+            ### Fixed
+            - Correction.
+            """))
+        #expect(localized.credits == ["@one", "@two"])
+        #expect(localized.releases.first?.sections.last?.items == ["@one"])
+        #expect(localized.releases.first?.sections.first?.items == ["Correction."])
     }
 
     @Test func regionalVariantUsesItsLanguagesTranslation() throws {

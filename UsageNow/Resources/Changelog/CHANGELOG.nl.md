@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.4.1
+
+### Fixed
+
+- De laadindicator stopt zodra de gegevens zijn ververst, ook als je het venster in de menubalk al hebt gesloten. De verborgen animatie gebruikt geen CPU meer als UsageNow inactief is.
+
 ## 1.4.0
 
 ### Added

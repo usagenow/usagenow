@@ -21,6 +21,18 @@ struct Changelog: Equatable, Sendable {
 
     var releases: [Release]
 
+    /// Add one Markdown bullet with profile and PR links under this heading
+    /// in the English changelog. About and all translations share the credits.
+    static let thanksTitle = "Special Thanks"
+
+    var credits: [String] {
+        var seen = Set<String>()
+        return releases.flatMap(\.sections)
+            .filter { $0.title == Self.thanksTitle }
+            .flatMap(\.items)
+            .filter { seen.insert($0).inserted }
+    }
+
     init(releases: [Release]) {
         self.releases = releases
     }
@@ -46,7 +58,12 @@ struct Changelog: Equatable, Sendable {
     /// is where it doesn't. Only versions this changelog lists are kept.
     func translated(by translation: Changelog) -> Changelog {
         let translated = Dictionary(translation.releases.map { ($0.version, $0) }) { first, _ in first }
-        return Changelog(releases: releases.map { translated[$0.version] ?? $0 })
+        return Changelog(releases: releases.map { release in
+            guard var localized = translated[release.version] else { return release }
+            localized.sections.removeAll { $0.title == Self.thanksTitle }
+            localized.sections += release.sections.filter { $0.title == Self.thanksTitle }
+            return localized
+        })
     }
 
     private static func read(_ name: String, in bundle: Bundle) -> Changelog? {

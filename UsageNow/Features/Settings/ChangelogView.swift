@@ -79,7 +79,7 @@ private struct ReleaseView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(verbatim: "•")
                                 .foregroundStyle(.secondary)
-                            Text(Self.rendered(item))
+                            Text(ChangelogView.rendered(item))
                                 .font(.callout)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -98,12 +98,15 @@ private struct ReleaseView: View {
         case "Development": String(localized: "Development")
         case "Changed": String(localized: "Changed")
         case "Fixed": String(localized: "Fixed")
+        case Changelog.thanksTitle: String(localized: "Special Thanks")
         case "Removed": String(localized: "Removed")
         default: title
         }
     }
+}
 
-    private static func rendered(_ item: String) -> AttributedString {
+extension ChangelogView {
+    static func rendered(_ item: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: item, options: options)) ?? AttributedString(item)
     }

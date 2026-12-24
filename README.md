@@ -16,6 +16,10 @@ A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cas
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
 
+## New in 1.4.1
+
+The refresh indicator now stops when the refresh finishes, even if you closed the menu bar popover while it was running. This prevents the hidden animation from using CPU while UsageNow is idle.
+
 ## New in 1.4.0
 
 - **Overview › Quota history** shows each account’s highest observed daily usage for each limit over 7 or 30 days. Recording starts with the first fresh reading. Empty dates are gaps, and multiple cycles in a day use the highest reading. Disabling a provider, removing an account or replacing its connection clears its history.
@@ -321,6 +325,10 @@ UsageNow/
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security issue, see [SECURITY.md](SECURITY.md).
+
+## Special Thanks
+
+Thank you to [@kanavnet](https://github.com/kanavnet) for tracking down the hidden animation, fixing it and adding a regression test in [PR #4](https://github.com/usagenow/usagenow/pull/4).
 
 ## License
 

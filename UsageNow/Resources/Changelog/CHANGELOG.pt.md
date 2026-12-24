@@ -2,6 +2,12 @@
 
 What's New in Portuguese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- O indicador para quando a atualização termina, mesmo se você fechar o painel da barra de menus durante o processo. A animação oculta não consome mais CPU em repouso.
+
 ## 1.4.0
 
 ### Added

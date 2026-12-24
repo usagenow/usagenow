@@ -2,6 +2,12 @@
 
 What's New in Japanese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- データ更新中にメニューバーのポップオーバーを閉じても、更新が完了するとインジケーターが停止します。非表示のアニメーションが待機中に CPU を消費する問題を修正しました。
+
 ## 1.4.0
 
 ### Added

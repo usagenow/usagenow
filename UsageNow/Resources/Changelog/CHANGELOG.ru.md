@@ -2,6 +2,12 @@
 
 What's New in Russian: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- Индикатор останавливается, когда данные обновлены, даже если вы успели закрыть окно в строке меню. Скрытая анимация больше не нагружает процессор в режиме ожидания.
+
 ## 1.4.0
 
 ### Added

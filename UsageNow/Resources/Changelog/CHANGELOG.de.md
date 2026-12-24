@@ -2,6 +2,12 @@
 
 What's New in German: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- Die Ladeanimation endet, sobald die Daten aktualisiert sind, auch wenn du das Fenster in der Menüleiste vorher schließt. So belastet die ausgeblendete Animation die CPU im Leerlauf nicht mehr.
+
 ## 1.4.0
 
 ### Added

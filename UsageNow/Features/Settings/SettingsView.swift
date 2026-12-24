@@ -517,6 +517,8 @@ struct ReportDraft: Identifiable {
 }
 
 struct AboutSettingsView: View {
+    private static let credits = Changelog.bundled(in: .main, language: "en")?.credits ?? []
+
     var makeReport: () -> String = { "" }
 
     @State private var isShowingChangelog = false
@@ -558,6 +560,19 @@ struct AboutSettingsView: View {
             }
             .buttonStyle(.bordered)
 
+            if !Self.credits.isEmpty {
+                VStack(spacing: 4) {
+                    Text("Special Thanks")
+                        .font(.callout.weight(.semibold))
+                    ViewThatFits(in: .vertical) {
+                        contributorLinks
+                        ScrollView { contributorLinks }
+                    }
+                    .frame(maxHeight: 80)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             HStack(spacing: 10) {
                 Button("What’s New…") { isShowingChangelog = true }
                 Button("Open Source Licenses…") { isShowingLicenses = true }
@@ -576,6 +591,15 @@ struct AboutSettingsView: View {
         }
         .sheet(item: $report) { draft in
             ReportProblemView(report: draft.text)
+        }
+    }
+
+    private var contributorLinks: some View {
+        VStack(spacing: 4) {
+            ForEach(Self.credits, id: \.self) { credit in
+                Text(ChangelogView.rendered(credit))
+                    .font(.callout)
+            }
         }
     }
 }

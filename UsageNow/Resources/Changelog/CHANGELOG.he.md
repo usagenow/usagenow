@@ -2,6 +2,12 @@
 
 What's New in Hebrew: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- מחוון הרענון נעצר בסיום הרענון גם אם החלונית בשורת התפריטים נסגרה במהלכו. ההנפשה המוסתרת כבר לא צורכת משאבי מעבד בזמן המתנה.
+
 ## 1.4.0
 
 ### Added

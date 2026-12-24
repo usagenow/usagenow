@@ -2,6 +2,12 @@
 
 What's New in French: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- L’indicateur s’arrête à la fin de l’actualisation, même si vous avez fermé le volet de la barre des menus entre-temps. L’animation masquée ne sollicite plus le processeur au repos.
+
 ## 1.4.0
 
 ### Added

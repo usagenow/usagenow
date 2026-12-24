@@ -2,6 +2,12 @@
 
 What's New in Korean: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.4.1
+
+### Fixed
+
+- 새로고침 도중 메뉴 막대 팝오버를 닫아도 새로고침이 끝나면 표시기가 멈춥니다. 대기 중에 숨겨진 애니메이션이 CPU를 사용하는 문제를 해결했습니다.
+
 ## 1.4.0
 
 ### Added
