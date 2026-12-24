@@ -328,6 +328,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security issue, see [SECURIT
 
 ## Special Thanks
 
+See all contributors in **Settings › About › Special Thanks** or on [usagenow.com](https://usagenow.com/special-thanks).
+
 Thank you to [@kanavnet](https://github.com/kanavnet) for tracking down the hidden animation, fixing it and adding a regression test in [PR #4](https://github.com/usagenow/usagenow/pull/4).
 
 ## License

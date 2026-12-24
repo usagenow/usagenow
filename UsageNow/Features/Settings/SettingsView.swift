@@ -517,11 +517,10 @@ struct ReportDraft: Identifiable {
 }
 
 struct AboutSettingsView: View {
-    private static let credits = Changelog.bundled(in: .main, language: "en")?.credits ?? []
-
     var makeReport: () -> String = { "" }
 
     @State private var isShowingChangelog = false
+    @State private var isShowingThanks = false
     @State private var isShowingLicenses = false
     @State private var report: ReportDraft?
 
@@ -560,23 +559,16 @@ struct AboutSettingsView: View {
             }
             .buttonStyle(.bordered)
 
-            if !Self.credits.isEmpty {
-                VStack(spacing: 4) {
-                    Text("Special Thanks")
-                        .font(.callout.weight(.semibold))
-                    ViewThatFits(in: .vertical) {
-                        contributorLinks
-                        ScrollView { contributorLinks }
-                    }
-                    .frame(maxHeight: 80)
-                    .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    releaseButtons
+                    supportButtons
                 }
-            }
-
-            HStack(spacing: 10) {
-                Button("What’s New…") { isShowingChangelog = true }
-                Button("Open Source Licenses…") { isShowingLicenses = true }
-                Button("Report a Problem…") { report = ReportDraft(text: makeReport()) }
+                .fixedSize()
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) { releaseButtons }
+                    HStack(spacing: 10) { supportButtons }
+                }
             }
             .controlSize(.small)
         }
@@ -586,6 +578,9 @@ struct AboutSettingsView: View {
         .sheet(isPresented: $isShowingChangelog) {
             ChangelogView()
         }
+        .sheet(isPresented: $isShowingThanks) {
+            ChangelogView(page: .specialThanks)
+        }
         .sheet(isPresented: $isShowingLicenses) {
             LicensesView()
         }
@@ -594,13 +589,14 @@ struct AboutSettingsView: View {
         }
     }
 
-    private var contributorLinks: some View {
-        VStack(spacing: 4) {
-            ForEach(Self.credits, id: \.self) { credit in
-                Text(ChangelogView.rendered(credit))
-                    .font(.callout)
-            }
-        }
+    @ViewBuilder private var releaseButtons: some View {
+        Button("What’s New…") { isShowingChangelog = true }
+        Button("Special Thanks…") { isShowingThanks = true }
+    }
+
+    @ViewBuilder private var supportButtons: some View {
+        Button("Open Source Licenses…") { isShowingLicenses = true }
+        Button("Report a Problem…") { report = ReportDraft(text: makeReport()) }
     }
 }
 

@@ -6,13 +6,20 @@ import SwiftUI
 struct ChangelogView: View {
     static let onlineURL = URL(string: "https://github.com/usagenow/usagenow/blob/main/CHANGELOG.md")!
 
+    enum Page { case whatsNew, specialThanks }
+
     var changelog: Changelog? = .bundled()
+    var page: Page = .whatsNew
+
+    private var title: LocalizedStringKey {
+        page == .specialThanks ? "Special Thanks" : "What’s New"
+    }
 
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("What’s New")
+            Text(title)
                 .font(.title3.weight(.semibold))
                 .padding([.horizontal, .top], 20)
                 .padding(.bottom, 12)
@@ -22,8 +29,29 @@ struct ChangelogView: View {
             if let changelog {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 22) {
-                        ForEach(changelog.releases) { release in
-                            ReleaseView(release: release)
+                        switch page {
+                        case .whatsNew:
+                            ForEach(changelog.releases) { release in
+                                ReleaseView(release: release)
+                            }
+                        case .specialThanks:
+                            Text("Thank you to everyone who has contributed to UsageNow.")
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            ForEach(changelog.credits) { credit in
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Image(systemName: "heart.fill")
+                                        .foregroundStyle(.pink)
+                                        .accessibilityHidden(true)
+                                    Text(Self.rendered(credit.item))
+                                        .font(.headline)
+                                        .textSelection(.enabled)
+                                    Spacer()
+                                    Text("Version \(credit.version)")
+                                        .font(.callout)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
                     .padding(20)
@@ -45,7 +73,7 @@ struct ChangelogView: View {
             }
             .padding(12)
         }
-        .frame(width: 520, height: 480)
+        .frame(width: 520, height: page == .specialThanks ? 320 : 480)
     }
 }
 

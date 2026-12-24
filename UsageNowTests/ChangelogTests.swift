@@ -137,7 +137,10 @@ struct ChangelogTests {
             ### Fixed
             - Correction.
             """))
-        #expect(localized.credits == ["@one", "@two"])
+        #expect(localized.credits == [
+            Changelog.Credit(version: "2", item: "@one"),
+            Changelog.Credit(version: "1", item: "@two"),
+        ])
         #expect(localized.releases.first?.sections.last?.items == ["@one"])
         #expect(localized.releases.first?.sections.first?.items == ["Correction."])
     }

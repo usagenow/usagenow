@@ -8,7 +8,7 @@ The refresh indicator now stops when the refresh finishes, even if you closed th
 
 ## Special Thanks
 
-Thank you to [@kanavnet](https://github.com/kanavnet) for tracking down the hidden animation, fixing it and adding a regression test in [PR #4](https://github.com/usagenow/usagenow/pull/4). You can also find contributor credits in **Settings › About** and on [usagenow.com](https://usagenow.com/changelog).
+Thank you to [@kanavnet](https://github.com/kanavnet) for tracking down the hidden animation, fixing it and adding a regression test in [PR #4](https://github.com/usagenow/usagenow/pull/4). You can also find contributor credits in **Settings › About › Special Thanks** and on [usagenow.com](https://usagenow.com/special-thanks).
 
 ## Update
 
@@ -16,4 +16,4 @@ Choose **Settings › General › Check Now** or download **UsageNow-1.4.1.dmg**
 
 Signed with Developer ID and notarized by Apple.
 
-SHA-256 `a98b66061e78ef21b99eccf09cc439cd3f26572bdcc6084813ac3a84f1b5837e`
+SHA-256 `dc79b3a1825dde3d5f3a561922cc165517b7d09306817bd5a1d5f4b6cc8805f1`

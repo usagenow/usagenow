@@ -25,12 +25,20 @@ struct Changelog: Equatable, Sendable {
     /// in the English changelog. About and all translations share the credits.
     static let thanksTitle = "Special Thanks"
 
-    var credits: [String] {
+    struct Credit: Identifiable, Equatable, Sendable {
+        let version: String
+        let item: String
+        var id: String { item }
+    }
+
+    var credits: [Credit] {
         var seen = Set<String>()
-        return releases.flatMap(\.sections)
-            .filter { $0.title == Self.thanksTitle }
-            .flatMap(\.items)
-            .filter { seen.insert($0).inserted }
+        return releases.flatMap { release in
+            release.sections.filter { $0.title == Self.thanksTitle }
+                .flatMap(\.items)
+                .filter { seen.insert($0).inserted }
+                .map { Credit(version: release.version, item: $0) }
+        }
     }
 
     init(releases: [Release]) {

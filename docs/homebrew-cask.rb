@@ -13,7 +13,7 @@
 
 cask "usagenow" do
   version "1.4.1"
-  sha256 "a98b66061e78ef21b99eccf09cc439cd3f26572bdcc6084813ac3a84f1b5837e"
+  sha256 "dc79b3a1825dde3d5f3a561922cc165517b7d09306817bd5a1d5f4b6cc8805f1"
 
   url "https://github.com/usagenow/usagenow/releases/download/v#{version}/UsageNow-#{version}.dmg"
   name "UsageNow"
