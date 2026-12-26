@@ -42,7 +42,7 @@ struct WidgetDiagnostics: Equatable, Sendable {
         query: @Sendable (@escaping @Sendable (Placement) -> Void) -> Void = { finish in
             WidgetCenter.shared.getCurrentConfigurations { result in
                 guard case .success(let widgets) = result else { return finish(.unknown) }
-                finish(widgets.contains { $0.kind == WidgetSnapshot.widgetKind } ? .added : .notFound)
+                finish(widgets.contains { WidgetSnapshot.widgetKinds.contains($0.kind) } ? .added : .notFound)
             }
         }
     ) async -> Placement {

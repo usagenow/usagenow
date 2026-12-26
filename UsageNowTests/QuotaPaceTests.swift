@@ -30,6 +30,31 @@ struct QuotaPaceTests {
         #expect(pace([90, 95, 100]).estimate(at: now) == nil)
     }
 
+    @Test func steadyPaceAcrossDifferentLimitsAndTheExactResetBoundary() throws {
+        // One percentage point per minute, sampled at uneven intervals.
+        for kind in [UsageWindowKind.fiveHour, .weekly, .custom(minutes: 120)] {
+            for used in 20...99 {
+                let reset = now.addingTimeInterval(3600)
+                let window = UsageWindow(kind: kind, usage: UsagePercentage(percent: Double(used)), resetsAt: reset)
+                let readings = try [20, 13, 4, 0].map { ago in
+                    QuotaPace.Point(date: now.addingTimeInterval(-Double(ago * 60)),
+                                    used: try #require(UsagePercentage(percent: Double(used - ago))))
+                }
+                let series = QuotaPace(window: window, points: readings)
+                let expected = now.addingTimeInterval(Double((100 - used) * 60))
+                if expected < reset {
+                    guard case let .exhaustsBeforeReset(date) = series.estimate(at: now) else {
+                        Issue.record("Missing early exhaustion at \(used)% for \(kind)")
+                        continue
+                    }
+                    #expect(abs(date.timeIntervalSince(expected)) < 0.01)
+                } else {
+                    #expect(series.estimate(at: now) == .lastsUntilReset)
+                }
+            }
+        }
+    }
+
     @Test func hidesInsufficientStaleFutureAndExpiredReadings() {
         #expect(pace([20, 40]).estimate(at: now) == nil)
         #expect(pace().estimate(at: now.addingTimeInterval(601)) == nil)
@@ -100,6 +125,36 @@ struct QuotaPaceTests {
         #expect(reloaded.observe(snapshot(at: next, account: "work"), at: next).first?.points.count == 1)
         reloaded.remove(SourceKey(provider: .codex, account: "personal"))
         #expect(reloaded.observe(snapshot(at: next, account: "personal"), at: next).first?.points.count == 1)
+    }
+
+    @Test func rapidReadingsKeepAUsableTrendWithoutCountingEveryRefresh() throws {
+        let history = QuotaHistory()
+        var series: QuotaPace?
+        for i in 0...40 {
+            let date = now.addingTimeInterval(Double(i - 40) * 30)
+            series = history.observe(snapshot(at: date, used: 50 + Double(i) / 2), at: date).first
+        }
+        let pace = try #require(series)
+        #expect((20...21).contains(pace.points.count))
+        #expect(pace.points.last?.date == now)
+        #expect(pace.estimate(at: now) == .exhaustsBeforeReset(now.addingTimeInterval(1800)))
+    }
+
+    @Test func roundingOfRelativeResetSecondsPreservesOnlyTheSameCycle() throws {
+        let history = QuotaHistory()
+        var series: QuotaPace?
+        for i in 0...2 {
+            let date = now.addingTimeInterval(Double(i - 2) * 600)
+            var sample = snapshot(at: date, used: 50 + Double(i) * 10)
+            sample.windows[0].resetsAt = now.addingTimeInterval(i == 1 ? 3600.65 : 3600)
+            series = history.observe(sample, at: date).first
+        }
+        let pace = try #require(series)
+        #expect(pace.estimate(at: now) == .exhaustsBeforeReset(now.addingTimeInterval(1800)))
+        let later = now.addingTimeInterval(60)
+        var next = snapshot(at: later, used: 71)
+        next.windows[0].resetsAt = now.addingTimeInterval(3900)
+        #expect(history.observe(next, at: later).first?.points.count == 1)
     }
 
     @Test func historyIsBounded() {

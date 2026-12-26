@@ -22,13 +22,13 @@ struct ResetTimeFormatter: Sendable {
         let minutes = totalMinutes % 60
 
         if days > 0 {
-            return String(localized: "\(days)d \(hours)h", comment: "Countdown in days and hours, e.g. 2d 4h")
+            return String(localized: LocalizedStringResource("\(days)d \(hours)h", locale: locale))
         }
         if hours > 0 {
             let paddedMinutes = minutes.formatted(.number.precision(.integerLength(2)).locale(locale))
-            return String(localized: "\(hours)h \(paddedMinutes)m", comment: "Countdown in hours and zero-padded minutes, e.g. 3h 08m")
+            return String(localized: LocalizedStringResource("\(hours)h \(paddedMinutes)m", locale: locale))
         }
-        return String(localized: "\(minutes)m", comment: "Countdown in minutes, e.g. 38m")
+        return String(localized: LocalizedStringResource("\(minutes)m", locale: locale))
     }
 
     /// "Mon 09:00": localized weekday, 24-hour time.
@@ -43,19 +43,19 @@ struct ResetTimeFormatter: Sendable {
 
     /// For a window that reset after its last reading: "Reset Mon 22:59 · not updated since".
     func passedResetDescription(for date: Date) -> String {
-        String(localized: "Reset \(weekdayTime(date)) · not updated since", comment: "A usage window reset after UsageNow last read it, e.g. Reset Mon 22:59 · not updated since")
+        String(localized: LocalizedStringResource("Reset \(weekdayTime(date)) · not updated since", locale: locale))
     }
 
     /// "Resets in 1h 24m" within a day, "Resets Mon 09:00" beyond that.
     func resetDescription(for date: Date, now: Date) -> String {
         let interval = date.timeIntervalSince(now)
         if interval <= 0 {
-            return String(localized: "Resetting now")
+            return String(localized: LocalizedStringResource("Resetting now", locale: locale))
         }
         if interval < Self.countdownThreshold {
-            return String(localized: "Resets in \(countdown(from: now, to: date))")
+            return String(localized: LocalizedStringResource("Resets in \(countdown(from: now, to: date))", locale: locale))
         }
-        return String(localized: "Resets \(weekdayTime(date))")
+        return String(localized: LocalizedStringResource("Resets \(weekdayTime(date))", locale: locale))
     }
 
     /// Spoken form for VoiceOver: "resets in 1 hour, 24 minutes".
@@ -72,7 +72,7 @@ struct ResetTimeFormatter: Sendable {
         formatter.allowedUnits = [.hour, .minute]
         let roundedUp = (interval / 60).rounded(.up) * 60
         let spoken = UzbekOrthography.dateText(formatter.string(from: roundedUp) ?? countdown(from: now, to: date), locale: locale)
-        return String(localized: "Resets in \(spoken)")
+        return String(localized: LocalizedStringResource("Resets in \(spoken)", locale: locale))
     }
 
     /// "Just now", "2m ago", "3h ago", "2d ago".

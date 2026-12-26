@@ -457,6 +457,12 @@ struct NotificationsSettingsView: View {
                         SnoozeMenu(preferences: preferences, states: accountStates, now: context.date)
                     }
                 }
+                Section {
+                    Toggle("Smart alerts", isOn: $preferences.notificationPolicy.smartAlertsEnabled)
+                } footer: {
+                    Text("Warn once if recent usage suggests a limit may run out within an hour, before it resets.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 Section("Quiet hours") {
                     Toggle("Enable quiet hours", isOn: $preferences.notificationPolicy.quietHoursEnabled)
                     if preferences.notificationPolicy.quietHoursEnabled {

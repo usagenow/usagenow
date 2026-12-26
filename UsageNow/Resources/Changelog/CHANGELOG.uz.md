@@ -1,3 +1,12 @@
+## 1.5.0
+
+### Added
+
+- Menyu satri va umumiy körinişda har bir qöllab-quvvatlanadigan limit uçun sarf taxmini bor. Kunlik uluş limit yangilangunça bir kunda qança sarflaş mumkinligini körsatadi.
+- Bildirişnoma sozlamalarida aqlli bildirişnomalarni yoqing. Limit yangilanişidan oldin bir soat içida tugaşi mumkin bölsa, bir marta ogohlantirilasiz.
+- Hisoblarni qoldiq yoki keyingi yangilaniş vaqti böyiça taqqoslang. 7 yoki 30 kunlik faollik, kunlik eng yuqori sarf va provayder bildirgan xarajatlarni CSV ga eksport qiling.
+- «Kunlik uluş» va «Yaqin yangilanişlar» vidjetlari uç ölçamda mavjud.
+
 ## 1.4.2
 
 ### Added

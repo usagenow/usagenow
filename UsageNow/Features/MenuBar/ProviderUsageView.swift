@@ -96,12 +96,7 @@ struct ProviderUsageView: View {
                     AccountBalanceView(balance: balance)
                 }
                 if !snapshot.windows.isEmpty {
-                    UsageWindowsView(windows: snapshot.windows.asOf(now), now: now)
-                    if showsActivityHistory, state.failure == nil,
-                       let window = snapshot.mostCriticalWindow(at: now), snapshot.isCurrent(window, at: now),
-                       let pace = state.quotaPaces.first(where: { $0.id == window.id }) {
-                        QuotaPaceView(pace: pace, now: now)
-                    }
+                    UsageWindowsView(windows: snapshot.windows.asOf(now), now: now, source: state)
                 }
                 // Also under windows that are only known to have reset, so the fix stays visible.
                 // A balance is the reading for API accounts, so its absence of windows isn't news.

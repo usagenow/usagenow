@@ -16,6 +16,15 @@ A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cas
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
 
+## New in 1.5.0 (local preview)
+
+- **Usage forecasts** in the popover and Overview now follow each supported quota window and model family independently. The trend needs at least three fresh observations over 15 minutes. Stale or failed readings, long gaps, resets and unknown window lengths suppress it.
+- **Daily allowance** divides the remaining share of a multi-day limit by the time left in 24-hour days. For example, 42% remaining with three days to go gives 14% of the total limit per day. The last partial day gets at most the remaining share. This is a guide based on the latest reading.
+- **Settings › Notifications › Smart alerts** is off by default. Turn it on for a single warning per account and limit when the current pace points to exhaustion within an hour and before the next reset. Provider choices, quiet hours, pauses and Privacy Mode apply.
+- **Overview › Compare accounts** shows the same limit across your selected accounts, sorted by the most remaining or soonest reset. Select a row to inspect an account. Stale or missing values stay unknown.
+- **Overview › Export CSV** saves 7 or 30 days for the current account and provider selection. The CSV includes account labels. Local activity, daily quota peaks and reported organization costs are separate records with explicit time zones. Estimated API prices and reported charges have separate columns. Export is disabled in Privacy Mode.
+- **Daily allowance** and **Upcoming resets** are two additional desktop widgets in small, medium and large sizes. Edit each widget to pick its accounts. Both read the same sanitized snapshot as the original widget.
+
 ## New in 1.4.2
 
 You can now see usage limits for each added Claude Code account. In Settings › General, turn on Fetch Claude usage limits, then choose which added accounts to include. Each account stays local-only until you enable it, even if you added it before this update.

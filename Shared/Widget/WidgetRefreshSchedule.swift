@@ -24,6 +24,7 @@ enum WidgetRefreshSchedule {
                 dates.insert(midnight)
             }
             let readings = [snapshot.generatedAt] + snapshot.providers.compactMap(\.updatedAt)
+                + snapshot.providers.flatMap { $0.windows.compactMap(\.observedAt) }
             let staleDates = readings.map { $0.addingTimeInterval(WidgetSnapshot.staleThreshold + 1) }
             let resetDates = snapshot.providers.flatMap { $0.windows.compactMap(\.resetsAt) }
             // Long windows switch from a calendar date to a live timer.

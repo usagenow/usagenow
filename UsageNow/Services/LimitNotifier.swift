@@ -37,6 +37,8 @@ final class LimitNotifier {
     @ObservationIgnored private var configuration: NotificationPolicy?
     @ObservationIgnored private var timeZone: String?
 
+    @ObservationIgnored private var forecasts: ForecastAlerts
+    private static let forecastKey = "limitNotifications.forecasts.v1"
     private static let memoryKey = "limitNotifications.memory"
 
     init(
@@ -50,6 +52,8 @@ final class LimitNotifier {
         configuration = defaults.data(forKey: "limitNotifications.policy")
             .flatMap { try? JSONDecoder().decode(NotificationPolicy.self, from: $0) } ?? NotificationPolicy()
         timeZone = defaults.string(forKey: "limitNotifications.timeZone") ?? TimeZone.autoupdatingCurrent.identifier
+        forecasts = defaults.data(forKey: Self.forecastKey)
+            .flatMap { try? JSONDecoder().decode(ForecastAlerts.self, from: $0) } ?? ForecastAlerts()
         memory = defaults.data(forKey: Self.memoryKey)
             .flatMap { try? JSONDecoder().decode(LimitNoticePlanner.Memory.self, from: $0) } ?? [:]
     }
@@ -62,6 +66,7 @@ final class LimitNotifier {
         if !enabled {
             delivery.cancelAll()
             memory = [:]
+            forecasts = ForecastAlerts()
             save()
         }
     }
@@ -77,7 +82,7 @@ final class LimitNotifier {
     /// A replacement credential keeps its SourceKey but changes its identity.
     func forget(_ source: SourceKey) {
         let keys = memory.keys.filter { $0.hasPrefix("\(source)|") }
-        guard !keys.isEmpty else { return }
+        forecasts.forget(source)
         let scheduled = keys.filter { memory[$0]?.isResetScheduled == true }
         if !scheduled.isEmpty { delivery.cancel(identifiers: scheduled.map { "limit.reset.\($0)" }) }
         for key in keys { memory[key] = nil }
@@ -86,12 +91,17 @@ final class LimitNotifier {
 
     /// Looks at fresh readings and sends whatever they call for.
     func update(snapshots: [ProviderSnapshot], enabledProviders: Set<ProviderID>, style: UsageAmountStyle,
-                policy: NotificationPolicy = NotificationPolicy(), activeSources: Set<SourceKey>? = nil) {
+                policy: NotificationPolicy = NotificationPolicy(), forecastStates: [ProviderState] = [],
+                activeSources: Set<SourceKey>? = nil) {
         guard isEnabled else { return }
         let date = now()
         let before = memory
-        if configuration != policy || timeZone != TimeZone.autoupdatingCurrent.identifier {
-            var previous = configuration
+        // Smart alerts are immediate. Toggling them must leave scheduled resets
+        // intact even when a provider can't return a new snapshot.
+        var priorSchedule = configuration
+        priorSchedule?.smartAlertsEnabled = policy.smartAlertsEnabled
+        if priorSchedule != policy || timeZone != TimeZone.autoupdatingCurrent.identifier {
+            var previous = priorSchedule
             previous?.snoozedUntil = policy.snoozedUntil
             if previous == policy, timeZone == TimeZone.autoupdatingCurrent.identifier {
                 // Changing a pause must preserve later scheduled notifications
@@ -137,21 +147,34 @@ final class LimitNotifier {
             }
         }
         actions += LimitNoticePlanner.plan(snapshots: snapshots, memory: &memory, now: date, policy: policy)
-        if memory != before { save() }
+        let priorForecasts = forecasts
+        let alerts = forecasts.plan(states: forecastStates, sources: present.filter { notifying.contains($0.provider) },
+                                    policy: policy, now: date)
+        if memory != before || forecasts != priorForecasts { save() }
+        // One banner when the same reading also crosses a percentage threshold.
+        var pending = Dictionary(alerts.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
 
         for action in actions {
             switch action {
             case .deliver(let notice):
-                delivery.deliver(identifier: notice.identifier, title: notice.title(style: style), body: notice.body(now: date), at: nil)
+                var body = notice.body(now: date)
+                if case .low = notice.kind, let alert = pending.removeValue(forKey: notice.windowKey) {
+                    body = [alert.body, body].filter { !$0.isEmpty }.joined(separator: "\n")
+                }
+                delivery.deliver(identifier: notice.identifier, title: notice.title(style: style), body: body, at: nil)
             case .schedule(let notice, let at):
                 delivery.deliver(identifier: notice.identifier, title: notice.title(style: style), body: notice.body(now: at), at: at)
             case .cancel(let identifier):
                 delivery.cancel(identifiers: [identifier])
             }
         }
+        for alert in pending.values {
+            delivery.deliver(identifier: "limit.forecast.\(alert.key)", title: alert.title, body: alert.body, at: nil)
+        }
     }
 
     private func save() {
+        defaults.set(try? JSONEncoder().encode(forecasts), forKey: Self.forecastKey)
         defaults.set(try? JSONEncoder().encode(memory), forKey: Self.memoryKey)
     }
 

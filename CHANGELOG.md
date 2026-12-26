@@ -2,6 +2,15 @@
 
 All notable changes to UsageNow. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.5.0
+
+### Added
+
+- See a separate usage forecast for each supported limit in the menu bar and Overview. Daily allowance shows how much of a multi-day limit you can use per day until it resets.
+- Turn on Smart alerts in Settings › Notifications to get one warning if a limit may run out within an hour, before its reset.
+- Compare accounts by remaining usage or next reset in Overview. Export 7 or 30 days of activity, quota peaks and reported costs to CSV.
+- Add the Daily allowance and Upcoming resets desktop widgets in small, medium or large sizes.
+
 ## 1.4.2
 
 ### Added

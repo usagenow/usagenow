@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 1.5.0
+
+### Added
+
+- De menubalk en het overzicht tonen een prognose per ondersteunde limiet. Het dagbudget laat zien hoeveel je per dag tot de reset kunt gebruiken.
+- Schakel slimme meldingen in bij de meldingsinstellingen. Je krijgt één waarschuwing als je een limiet binnen een uur en vóór de reset dreigt te bereiken.
+- Vergelijk accounts op resterend gebruik of de volgende reset. Exporteer 7 of 30 dagen aan activiteit, dagelijkse pieken en gemelde kosten naar CSV.
+- De widgets Dagbudget en Volgende resets zijn beschikbaar in drie formaten.
+
 ## 1.4.2
 
 ### Added

@@ -12,6 +12,7 @@ struct UsageNowWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
 
     let entry: UsageNowWidgetEntry
+    var planning: PlanningWidgetKind? = nil
 
     private var snapshot: WidgetSnapshot? { entry.snapshot?.asOf(entry.date) }
 
@@ -23,6 +24,10 @@ struct UsageNowWidgetEntryView: View {
     }
 
     private var destination: URL {
+        if let planning, family == .systemSmall,
+           let first = snapshot?.planningRows(for: planning, at: entry.date).first {
+            return WidgetRoute.destination(for: first.provider)
+        }
         guard let providers = snapshot?.providers, providers.count == 1, let provider = providers.first else {
             return WidgetRoute.base
         }
@@ -46,6 +51,8 @@ struct UsageNowWidgetEntryView: View {
             case .providers(let providers):
                 if providers.isEmpty {
                     WidgetMessageView(title: "Selected account unavailable", message: "Edit this widget to choose an enabled provider and account.")
+                } else if let planning {
+                    PlanningWidgetView(kind: planning, snapshot: snapshot, now: entry.date, family: family)
                 } else if family == .systemSmall {
                     SmallUsageWidgetView(providers: providers, snapshot: snapshot, now: entry.date)
                 } else if family == .systemLarge {

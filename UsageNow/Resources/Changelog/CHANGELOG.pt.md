@@ -2,6 +2,15 @@
 
 What's New in Portuguese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.5.0
+
+### Added
+
+- A barra de menus e a visão geral mostram a previsão de cada limite compatível. A cota diária indica quanto usar por dia até a redefinição.
+- Ative os alertas inteligentes nas configurações de notificações para receber um aviso se um limite puder acabar em até uma hora, antes da redefinição.
+- Compare contas por cota restante ou próxima redefinição. Exporte para CSV a atividade, os picos diários e os gastos informados de 7 ou 30 dias.
+- Os widgets Cota diária e Redefinições estão disponíveis em três tamanhos.
+
 ## 1.4.2
 
 ### Added

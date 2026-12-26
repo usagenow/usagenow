@@ -2,6 +2,15 @@
 
 What's New in Spanish: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.5.0
+
+### Added
+
+- La barra de menús y el resumen muestran una previsión para cada límite compatible. La cuota diaria indica cuánto puedes usar al día hasta el reinicio.
+- Activa las alertas inteligentes en los ajustes de notificaciones para recibir un aviso si un límite puede agotarse en una hora antes de su reinicio.
+- Compara cuentas por cuota restante o próximo reinicio. Exporta a CSV la actividad, los máximos diarios y los gastos registrados de 7 o 30 días.
+- Los widgets Cuota diaria y Próximos reinicios están disponibles en tres tamaños.
+
 ## 1.4.2
 
 ### Added

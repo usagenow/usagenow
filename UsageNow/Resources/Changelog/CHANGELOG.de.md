@@ -2,6 +2,15 @@
 
 What's New in German: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.5.0
+
+### Added
+
+- Menüleiste und Übersicht zeigen eine Prognose für jedes unterstützte Limit. Der Tagesrichtwert zeigt, wie viel du bis zum Reset pro Tag nutzen kannst.
+- Aktiviere intelligente Hinweise in den Mitteilungseinstellungen. Du wirst einmal gewarnt, wenn ein Limit vor dem Reset innerhalb einer Stunde erreicht sein könnte.
+- Vergleiche Konten nach Restmenge oder Reset-Zeit. Exportiere Aktivität, tägliche Spitzenwerte und gemeldete Kosten für 7 oder 30 Tage als CSV.
+- Die Widgets „Tagesrichtwert“ und „Nächste Resets“ gibt es in drei Größen.
+
 ## 1.4.2
 
 ### Added

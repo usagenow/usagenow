@@ -42,7 +42,7 @@ final class WidgetUpgradeRecovery {
                 }
             }
         },
-        reload: () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.widgetKind) },
+        reload: () -> Void = { WidgetSnapshot.reloadAllKinds() },
         pause: () async -> Void = { try? await Task.sleep(for: .seconds(3)) }
     ) async -> Bool {
         guard !isRunning, republish != nil || defaults.string(forKey: Self.completedBuildKey) != installation.key else { return false }

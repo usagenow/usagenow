@@ -6,42 +6,51 @@ import SwiftUI
 struct UsageWindowsView: View {
     let windows: [UsageWindow]
     let now: Date
+    var source: ProviderState? = nil
 
     @Environment(\.usageAmountStyle) private var style
 
     @ScaledMetric(relativeTo: .callout) private var labelWidth: CGFloat = 48
     private let columnSpacing: CGFloat = 10
-    private let formatter = ResetTimeFormatter()
+    @Environment(\.locale) private var locale
+    private var formatter: ResetTimeFormatter { ResetTimeFormatter(locale: locale) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // Share the localized label width across the bars, reset details
+        // and forecasts. A long weekly label must not shift just one bar.
+        Grid(alignment: .leading, horizontalSpacing: columnSpacing, verticalSpacing: 10) {
             ForEach(windows) { window in
-                row(for: window)
-            }
-        }
-    }
+                GridRow(alignment: .firstTextBaseline) {
+                    Text(window.kind.titleKey)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: labelWidth, alignment: .leading)
+                        .accessibilityHidden(true)
 
-    private func row(for window: UsageWindow) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: columnSpacing) {
-                Text(window.kind.title)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: labelWidth, alignment: .leading)
-                UsageProgressView(usage: window.usage)
-                UsagePercentLabel(usage: window.usage)
-            }
-            if let detail = detailText(for: window) {
-                Text(detail)
-                    .font(.subheadline)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, labelWidth + columnSpacing)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: columnSpacing) {
+                            UsageProgressView(usage: window.usage)
+                            UsagePercentLabel(usage: window.usage)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(window.accessibilityTitle)
+                        .accessibilityValue(accessibilityValue(for: window))
+
+                        if let detail = detailText(for: window) {
+                            Text(verbatim: detail)
+                                .font(.subheadline)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                        if let plan = source?.plan(for: window, at: now) {
+                            QuotaPaceView(plan: plan, now: now)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(window.accessibilityTitle)
-        .accessibilityValue(accessibilityValue(for: window))
     }
 
     /// "Resets in 1h 24m", prefixed with the scope when there is one ("Opus · Resets …").

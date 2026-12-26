@@ -21,7 +21,7 @@ final class WidgetSnapshotWriter {
 
     init(
         store: WidgetSnapshotStore? = WidgetSnapshotStore.shared(),
-        reloadTimelines: @escaping @Sendable () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.widgetKind) },
+        reloadTimelines: @escaping @Sendable () -> Void = { WidgetSnapshot.reloadAllKinds() },
         now: @escaping () -> Date = { .now }
     ) {
         self.store = store
@@ -116,21 +116,30 @@ final class WidgetSnapshotWriter {
     /// never loaded, are left out entirely.
     private static func makeProviderSnapshot(_ state: ProviderState, includesRecentDays: Bool) -> WidgetProviderSnapshot? {
         guard let snapshot = state.snapshot, snapshot.status != .notInstalled else { return nil }
+        // The provider date is the oldest displayed reading. Preserve newer
+        // capture times when a local window is older than the other limits.
+        let oldest = snapshot.dataDate
+        let windows = snapshot.windows.compactMap { window -> UsageWindow? in
+            guard window.usage != nil || (window.resetsAt ?? .distantFuture) > snapshot.updatedAt else { return nil }
+            var copy = window
+            let captured = snapshot.observedAt(window)
+            if captured != oldest { copy.observedAt = captured }
+            return copy
+        }
         return WidgetProviderSnapshot(
             provider: snapshot.provider,
             selectionID: selectionID(for: state),
             accountName: state.account?.name,
             planName: snapshot.planName,
             modelName: snapshot.recentModel,
-            // A window known only to have reset has nothing to show at a glance.
-            windows: snapshot.windows.filter { $0.usage != nil || ($0.resetsAt ?? .distantFuture) > snapshot.updatedAt },
+            windows: windows,
             activityDay: Calendar.current.startOfDay(for: snapshot.updatedAt),
             tokensToday: snapshot.activity.tokensToday,
             requestsToday: snapshot.activity.requestsToday,
             creditsToday: snapshot.activity.creditsToday,
             quotaUnavailableReason: snapshot.quotaUnavailableReason,
             recentDays: includesRecentDays ? snapshot.activity.history.flatMap(recentDays) : nil,
-            updatedAt: snapshot.dataDate,
+            updatedAt: oldest,
             totals: snapshot.totals.isEmpty ? nil : snapshot.totals
         )
     }
@@ -151,5 +160,11 @@ final class WidgetSnapshotWriter {
         let values = history.days.suffix(WidgetProviderSnapshot.recentDayCount).map { history.value(of: $0) }
         guard let peak = values.max(), peak > 0 else { return nil }
         return values.map { ($0 / peak * 100).rounded() / 100 }
+    }
+}
+
+extension WidgetSnapshot {
+    static func reloadAllKinds() {
+        for kind in widgetKinds { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
     }
 }

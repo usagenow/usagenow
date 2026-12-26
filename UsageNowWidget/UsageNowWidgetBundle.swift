@@ -12,6 +12,8 @@ import WidgetKit
 struct UsageNowWidgetBundle: WidgetBundle {
     var body: some Widget {
         UsageNowWidget()
+        DailyAllowanceWidget()
+        UpcomingResetsWidget()
     }
 }
 
@@ -28,4 +30,25 @@ struct UsageNowWidget: Widget {
         .description(Text("What’s left of your AI coding limits, at a glance."))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
+}
+
+struct DailyAllowanceWidget: Widget {
+    var body: some WidgetConfiguration { planningConfiguration(.allowance) }
+}
+
+struct UpcomingResetsWidget: Widget {
+    var body: some WidgetConfiguration { planningConfiguration(.resets) }
+}
+
+@MainActor
+private func planningConfiguration(_ kind: PlanningWidgetKind) -> some WidgetConfiguration {
+    AppIntentConfiguration(kind: kind.rawValue, intent: WidgetSelectionIntent.self, provider: UsageNowTimelineProvider()) { entry in
+        UsageNowWidgetEntryView(entry: entry, planning: kind)
+            .appLanguage(AppLanguage(rawValue: entry.snapshot?.language ?? ""))
+    }
+    .configurationDisplayName(kind.title)
+    .description(kind == .allowance
+        ? Text("Plan daily usage until each limit resets.")
+        : Text("See which limits reset next across your accounts."))
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
 }

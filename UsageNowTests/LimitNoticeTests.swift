@@ -182,6 +182,23 @@ struct LimitNoticeTests {
         #expect(policy.deadline(for: .today, states: [], at: spring, calendar: calendar) == spring.addingTimeInterval(23 * 3600))
     }
 
+    @Test func togglingSmartAlertsPreservesAnOfflineProvidersReset() {
+        let recorder = Recorder()
+        let notifier = LimitNotifier(defaults: makeDefaults(), delivery: recorder, now: { [now] in now })
+        notifier.setEnabled(true)
+        let reading = snapshot(90, resetsAt: reset)
+        notifier.update(snapshots: [reading], enabledProviders: [.claudeCode], style: .remaining)
+        var policy = NotificationPolicy()
+        for enabled in [true, false] {
+            policy.smartAlertsEnabled = enabled
+            notifier.update(snapshots: [], enabledProviders: [.claudeCode], style: .remaining,
+                            policy: policy, activeSources: [reading.id])
+        }
+        #expect(recorder.cancelledAll == 0)
+        #expect(recorder.cancelled.isEmpty)
+        #expect(recorder.delivered.compactMap(\.date) == [reset])
+    }
+
     @Test func snoozeReconcilesAlreadyScheduledResetAndNeverReplaysThresholds() {
         let recorder = Recorder()
         let notifier = LimitNotifier(defaults: makeDefaults(), delivery: recorder, now: { [now] in now })

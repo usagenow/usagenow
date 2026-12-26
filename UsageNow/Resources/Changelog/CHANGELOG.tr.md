@@ -1,3 +1,12 @@
+## 1.5.0
+
+### Added
+
+- Menü çubuğunda ve genel bakışta desteklenen her limit için ayrı bir tahmin görebilirsin. Günlük pay, sıfırlamaya kadar her gün ne kadar kullanabileceğini gösterir.
+- Bildirim ayarlarında Akıllı uyarılar’ı aç. Limitin sıfırlamadan önce bir saat içinde tükenme ihtimali varsa bir kez uyarı alırsın.
+- Hesapları kalan miktara veya sıfırlama zamanına göre karşılaştır. 7 veya 30 günlük etkinliği, günlük en yüksek kullanımı ve bildirilen maliyetleri CSV olarak dışa aktar.
+- Günlük pay ve Yaklaşan sıfırlamalar araç takımlarını üç farklı boyutta kullanabilirsin.
+
 ## 1.4.2
 
 ### Added

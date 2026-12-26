@@ -188,6 +188,37 @@ struct WidgetSnapshotWriterTests {
         #expect(store.read()?.providers.first?.updatedAt == clock.now)
     }
 
+    @Test func theOldestWindowDoesNotHideAFreshWeeklyAllowance() throws {
+        var old = window(.fiveHour, used: 80)
+        old.observedAt = now.addingTimeInterval(-1_200)
+        let week = window(.weekly, used: 58, resetsIn: 3 * 86_400)
+        var mixed = state(.codex, windows: [old, week])
+        mixed.snapshot?.limitsUpdatedAt = now
+        let data = WidgetSnapshotWriter.makeSnapshot(states: [mixed], enabledProviders: [.codex], generatedAt: now)
+        let saved = try JSONDecoder.widget.decode(WidgetSnapshot.self, from: JSONEncoder.widget.encode(data))
+        #expect(saved.providers.first?.updatedAt == old.observedAt)
+        #expect(saved.planningRows(for: .allowance, at: now).first?.allowance?.percent == 14)
+        #expect(saved.planningRows(for: .allowance, at: now.addingTimeInterval(601)).isEmpty)
+    }
+
+    @Test func timestampOnlyChangesReloadWhenAnIndividualWindowRecovers() {
+        var weekly = window(.weekly, used: 50, resetsIn: 3 * 86_400)
+        weekly.observedAt = now.addingTimeInterval(-240)
+        var other = window(.fiveHour, used: 30)
+        other.observedAt = now.addingTimeInterval(-1_200)
+        func saved(_ window: UsageWindow) -> WidgetSnapshot {
+            WidgetSnapshotWriter.makeSnapshot(states: [state(.codex, windows: [other, window])],
+                                              enabledProviders: [.codex], generatedAt: now)
+        }
+        let before = saved(weekly)
+        weekly.observedAt = now
+        let fresh = saved(weekly)
+        #expect(!fresh.needsReload(comparedTo: before, at: now))
+        #expect(fresh.needsReload(comparedTo: before, at: now.addingTimeInterval(361)))
+        weekly.usage = UsagePercentage(percent: 60)
+        #expect(saved(weekly).needsReload(comparedTo: fresh, at: now))
+    }
+
     @Test func anotherProviderCannotMakeCachedClaudeLimitsLookFresh() {
         var claude = state(.claudeCode, windows: [window(.weekly, used: 70)])
         let capturedAt = now.addingTimeInterval(-4 * 3600)

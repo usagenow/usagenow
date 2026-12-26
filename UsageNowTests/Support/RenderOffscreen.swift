@@ -11,7 +11,10 @@ func renderOffscreen(_ view: some View, width: CGFloat, height: CGFloat, appeara
     let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.contentView = host
-    defer { window.close() }
+    defer {
+        window.contentView = nil
+        window.close()
+    }
     // Native List content needs a window to complete its layout. The
     // test window is never ordered onscreen and reads only fixtures.
     RunLoop.current.run(until: Date().addingTimeInterval(0.05))

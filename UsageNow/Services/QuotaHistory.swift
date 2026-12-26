@@ -37,8 +37,12 @@ final class QuotaHistory {
                   let reset = window.resetsAt, reset > now,
                   reset.timeIntervalSince(date) <= duration + 60,
                   let used = window.usage else { return nil }
-            var pace = old.first { $0.id == window.id && $0.window.resetsAt == reset }
-                ?? QuotaPace(window: window, points: [])
+            // A relative reset reported in whole seconds can move by a fraction
+            // of a second when recomputed from the next capture timestamp.
+            var pace = old.first { previous in
+                guard previous.id == window.id, let prior = previous.window.resetsAt else { return false }
+                return prior > date && abs(prior.timeIntervalSince(reset)) < 1
+            } ?? QuotaPace(window: window, points: [])
             pace.window = window
             if let last = pace.points.last {
                 // A cached timestamp is not a new independent observation.
@@ -50,7 +54,9 @@ final class QuotaHistory {
                 }
                 if used < last.used || date.timeIntervalSince(last.date) > QuotaPace.maximumGap {
                     pace.points = []
-                } else if date.timeIntervalSince(last.date) < 60 {
+                } else if floor(date.timeIntervalSinceReferenceDate / 60) == floor(last.date.timeIntervalSinceReferenceDate / 60) {
+                    // Only coalesce within a fixed minute. A sliding interval
+                    // would overwrite the same point forever at a 30 s cadence.
                     pace.points.removeLast()
                 }
             }

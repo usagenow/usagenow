@@ -25,7 +25,7 @@ enum NotificationCenterRestart {
         find: @MainActor () -> WidgetExtensionProcess? = current,
         terminate: (pid_t) -> Int32 = { kill($0, SIGTERM) },
         pause: () async -> Void = { try? await Task.sleep(for: .milliseconds(250)) },
-        reload: () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.widgetKind) }
+        reload: () -> Void = { WidgetSnapshot.reloadAllKinds() }
     ) async -> Bool {
         guard confirmed, installation != nil, !Task.isCancelled,
               let target = find(), target.belongs(to: executable, owner: geteuid()),

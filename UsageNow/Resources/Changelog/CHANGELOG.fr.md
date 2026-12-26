@@ -2,6 +2,15 @@
 
 What's New in French: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.5.0
+
+### Added
+
+- Consultez les prévisions par limite dans la barre des menus et la vue d’ensemble. Le quota quotidien indique la part utilisable chaque jour avant la réinitialisation.
+- Activez les alertes intelligentes dans les réglages de notifications pour être prévenu une fois si une limite risque d’être atteinte dans l’heure avant sa réinitialisation.
+- Comparez les comptes par quota restant ou prochaine réinitialisation. Exportez en CSV 7 ou 30 jours d’activité, de pics quotidiens et de dépenses déclarées.
+- Les widgets Quota quotidien et Réinitialisations existent en trois tailles.
+
 ## 1.4.2
 
 ### Added

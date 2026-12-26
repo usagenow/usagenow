@@ -498,6 +498,7 @@ final class AppState {
         }
         limitNotifier.update(snapshots: store.snapshots, enabledProviders: store.enabledProviders, style: preferences.usageAmountStyle,
                              policy: preferences.notificationPolicy,
+                             forecastStates: limitNotifier.permission == .allowed ? store.states : [],
                              activeSources: Set(store.states.filter { store.enabledProviders.contains($0.provider) }.map(\.id)))
     }
 

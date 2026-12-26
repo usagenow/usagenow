@@ -16,6 +16,12 @@ struct NotificationPolicy: Codable, Equatable, Sendable {
     var providers: [String: Rule] = [:]
     /// An absolute deadline also applies to already scheduled reset notices.
     var snoozedUntil: Date?
+    // Older policies omit this key and keep all existing preferences.
+    private(set) var smartAlerts: Bool?
+    var smartAlertsEnabled: Bool {
+        get { smartAlerts == true }
+        set { smartAlerts = newValue ? true : nil }
+    }
     var quietHoursEnabled = false
     /// Minutes after midnight in the Mac's current time zone.
     var quietStart = 22 * 60

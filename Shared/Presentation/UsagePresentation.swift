@@ -28,6 +28,15 @@ extension UsageLevel {
     }
 }
 
+extension UsageWindow {
+    /// Resolve the label at render time, including in a running widget when
+    /// the app changes language. Model family names stay provider supplied.
+    var scopedTitle: Text {
+        if let scope { return Text("\(Text(kind.titleKey)) · \(Text(verbatim: scope))") }
+        return Text(kind.titleKey)
+    }
+}
+
 extension UsageWindowKind {
     /// SwiftUI resolves this against the view's locale, including a widget
     /// whose language was changed while its process was still running.

@@ -5,6 +5,7 @@ struct OverviewView: View {
     let store: UsageStore
     let accountSets: AccountSets
     var privacyMode = false
+    @State private var comparing = false
     @State private var period: OverviewPeriod = .week
     @State private var manualSource: SourceKey?
     @State private var linkedID: String?
@@ -23,6 +24,7 @@ struct OverviewView: View {
     private var selectedSource: SourceKey? { linkedID == nil ? manualSource : linkedState?.id }
 
     private func select(_ source: SourceKey?) {
+        comparing = false
         linkedID = nil
         manualSource = source
     }
@@ -40,12 +42,17 @@ struct OverviewView: View {
     }
     private var filteredStates: [ProviderState] { states.filter { selectedProvider == nil || $0.provider == selectedProvider } }
 
+    private var visibleStates: [ProviderState] {
+        filteredStates.filter { (selectedSource == nil && linkedID == nil) || $0.id == selectedSource }
+    }
+
     var body: some View {
         NavigationSplitView {
             List {
                 Picker("Providers", selection: Binding(get: { selectedProvider }, set: {
                     selectedProvider = $0
-                    select(nil)
+                    linkedID = nil
+                    manualSource = nil
                 })) {
                     Text("Providers").tag(nil as ProviderID?)
                     ForEach(Array(Set(states.map(\.provider))).sorted()) { provider in
@@ -54,10 +61,19 @@ struct OverviewView: View {
                 }.labelsHidden()
                 Button { select(nil) } label: {
                     Label("All accounts", systemImage: "square.grid.2x2")
-                        .fontWeight(selectedSource == nil && linkedID == nil ? .semibold : .regular)
+                        .fontWeight(!comparing && selectedSource == nil && linkedID == nil ? .semibold : .regular)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(selectedSource == nil && linkedID == nil ? Color.accentColor.opacity(0.12) : Color.clear)
+                .listRowBackground(!comparing && selectedSource == nil && linkedID == nil ? Color.accentColor.opacity(0.12) : Color.clear)
+                Button {
+                    select(nil)
+                    comparing = true
+                } label: {
+                    Label("Compare accounts", systemImage: "chart.bar.xaxis")
+                        .fontWeight(comparing ? .semibold : .regular)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(comparing ? Color.accentColor.opacity(0.12) : Color.clear)
                 Section("Accounts") {
                     ForEach(filteredStates) { state in
                         Button { select(state.id) } label: {
@@ -75,32 +91,31 @@ struct OverviewView: View {
         } detail: {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Overview").font(.largeTitle.bold())
-                            Text("Local activity recorded on this Mac. History may be incomplete.")
-                                .foregroundStyle(.secondary)
+                    if comparing {
+                        VStack(alignment: .leading, spacing: 18) {
+                            Text("Compare accounts").font(.largeTitle.bold())
+                            AccountComparisonView(comparison: AccountComparison(states: filteredStates, now: context.date),
+                                                  select: { select($0) })
                         }
-                        if linkedID != nil && linkedState == nil {
-                            ContentUnavailableView("Selected account unavailable", systemImage: "person.crop.circle.badge.questionmark")
-                        } else if states.isEmpty {
-                            ContentUnavailableView("No accounts in this set", systemImage: "square.stack.3d.up")
-                        }
-                        ForEach(filteredStates.filter { (selectedSource == nil && linkedID == nil) || $0.id == selectedSource }) { state in
-                            OverviewAccountCard(state: state, period: period, now: context.date,
-                                history: period == .today ? [] : store.quotaHistory.series(for: state.id, period: period, at: context.date))
-                        }
-                    }.padding(24)
+                        .padding(24)
+                    } else {
+                        overview(at: context.date)
+                    }
                 }
             }
             .background(Color(nsColor: .windowBackgroundColor))
         }
         .toolbar {
             ToolbarItem { AccountSetsPicker(sets: accountSets, privacyMode: privacyMode).frame(maxWidth: 180) }
+            if !comparing {
+                ToolbarItem {
+                    Picker("Period", selection: $period) {
+                        ForEach(OverviewPeriod.allCases) { Text($0.title).tag($0) }
+                    }.pickerStyle(.segmented).frame(width: 228)
+                }
+            }
             ToolbarItem {
-                Picker("Period", selection: $period) {
-                    ForEach(OverviewPeriod.allCases) { Text($0.title).tag($0) }
-                }.pickerStyle(.segmented).frame(width: 240)
+                OverviewExport(states: visibleStates, history: store.quotaHistory, privacyMode: privacyMode)
             }
             ToolbarItem {
                 Button { Task { await store.refresh(trigger: .manual) } } label: {
@@ -112,10 +127,11 @@ struct OverviewView: View {
             if let manualSource, !states.contains(where: { $0.id == manualSource }) { self.manualSource = nil }
             if let selectedProvider, !states.contains(where: { $0.provider == selectedProvider }) { self.selectedProvider = nil }
         }
-        .onChange(of: accountSets.selectedID) { select(nil) }
+        .onChange(of: accountSets.selectedID) { linkedID = nil; manualSource = nil }
         .onOpenURL { url in
             guard let route = WidgetRoute(url: url) else { return }
             selectedProvider = nil
+            comparing = false
             manualSource = nil
             linkedID = route.selectionID
         }
@@ -125,6 +141,25 @@ struct OverviewView: View {
         }
         #endif
         .frame(minWidth: 740, minHeight: 500)
+    }
+
+    private func overview(at now: Date) -> some View {
+        LazyVStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Overview").font(.largeTitle.bold())
+                Text("Local activity recorded on this Mac. History may be incomplete.")
+                    .foregroundStyle(.secondary)
+            }
+            if linkedID != nil && linkedState == nil {
+                ContentUnavailableView("Selected account unavailable", systemImage: "person.crop.circle.badge.questionmark")
+            } else if states.isEmpty {
+                ContentUnavailableView("No accounts in this set", systemImage: "square.stack.3d.up")
+            }
+            ForEach(visibleStates) { state in
+                OverviewAccountCard(state: state, period: period, now: now,
+                    history: period == .today ? [] : store.quotaHistory.series(for: state.id, period: period, at: now))
+            }
+        }.padding(24)
     }
 }
 
@@ -270,6 +305,9 @@ private struct OverviewAccountCard: View {
                     }
                     if let reset = window.resetsAt {
                         WidgetResetLabel(resetsAt: reset, now: now).foregroundStyle(.secondary).font(.caption)
+                    }
+                    if let plan = state.plan(for: window, at: now) {
+                        QuotaPaceView(plan: plan, now: now)
                     }
                 }.font(.callout)
             }

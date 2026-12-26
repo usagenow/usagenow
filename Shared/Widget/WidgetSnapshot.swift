@@ -9,6 +9,7 @@ import Foundation
 /// test that pins the JSON keys.
 struct WidgetSnapshot: Codable, Sendable, Equatable {
     static let widgetKind = "UsageNowWidget"
+    static let widgetKinds = [widgetKind] + PlanningWidgetKind.allCases.map(\.rawValue)
     static let staleThreshold: TimeInterval = 10 * 60
     /// Bumped when the shape changes. A widget that finds a newer version
     /// asks the user to open UsageNow instead of guessing.
@@ -119,12 +120,20 @@ struct WidgetSnapshot: Codable, Sendable, Equatable {
         current.generatedAt = previous.generatedAt
         if case .providers(let providers) = current.state,
            case .providers(let oldProviders) = previous.state {
-            guard providers.map(\.id) == oldProviders.map(\.id) else { return true }
-            for (provider, old) in zip(providers, oldProviders) {
-                if provider.isStale(at: date) != old.isStale(at: date) { return true }
+            // Compare freshness per window. An older local quota can keep the
+            // provider stale while an independent weekly reading recovers.
+            func content(_ provider: WidgetProviderSnapshot, generated: Date) -> WidgetProviderSnapshot {
+                var value = provider
+                value.updatedAt = provider.isStale(at: date) ? .distantPast : nil
+                for i in value.windows.indices {
+                    let capture = value.windows[i].observedAt ?? provider.updatedAt ?? generated
+                    let age = date.timeIntervalSince(capture)
+                    value.windows[i].observedAt = age < 0 ? .distantFuture : (age > Self.staleThreshold ? .distantPast : nil)
+                }
+                return value
             }
-            current.state = .providers(providers.map { var value = $0; value.updatedAt = nil; return value })
-            previous.state = .providers(oldProviders.map { var value = $0; value.updatedAt = nil; return value })
+            current.state = .providers(providers.map { content($0, generated: generatedAt) })
+            previous.state = .providers(oldProviders.map { content($0, generated: previous.generatedAt) })
         }
         return current != previous
     }

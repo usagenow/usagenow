@@ -2,6 +2,15 @@
 
 What's New in Korean: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.5.0
+
+### Added
+
+- 메뉴 막대와 개요에서 지원되는 각 한도의 사용량을 예측합니다. 하루 권장량은 초기화 전까지 하루에 사용할 수 있는 비율입니다.
+- 알림 설정에서 스마트 알림을 켜면 초기화 전에 1시간 이내로 한도가 소진될 것으로 예상될 때 한 번 알려 줍니다.
+- 잔여량이나 다음 초기화 시간으로 계정을 비교하고 7일 또는 30일간의 활동, 일별 최대 사용률과 보고된 비용을 CSV로 내보낼 수 있습니다.
+- 하루 권장량과 다음 초기화 위젯을 세 가지 크기로 사용할 수 있습니다.
+
 ## 1.4.2
 
 ### Added

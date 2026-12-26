@@ -2,6 +2,15 @@
 
 What's New in Japanese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.5.0
+
+### Added
+
+- メニューバーと概要で、対応する上限ごとに使用量を予測します。「1日の目安」でリセットまでに毎日使える割合がわかります。
+- 通知設定の「スマート通知」をオンにすると、リセットより前に1時間以内で上限に達しそうな場合に一度だけお知らせします。
+- 残量や次回のリセット日時でアカウントを比較できます。7日分または30日分のアクティビティ、日別の最大使用率、報告された費用をCSVに書き出せます。
+- 「1日の目安」と「次のリセット」のウィジェットを3つのサイズで利用できます。
+
 ## 1.4.2
 
 ### Added
