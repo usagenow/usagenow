@@ -16,7 +16,7 @@ A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cas
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
 
-## New in 1.5.0 (local preview)
+## New in 1.5.0
 
 - **Usage forecasts** in the popover and Overview now follow each supported quota window and model family independently. The trend needs at least three fresh observations over 15 minutes. Stale or failed readings, long gaps, resets and unknown window lengths suppress it.
 - **Daily allowance** divides the remaining share of a multi-day limit by the time left in 24-hour days. For example, 42% remaining with three days to go gives 14% of the total limit per day. The last partial day gets at most the remaining share. This is a guide based on the latest reading.
