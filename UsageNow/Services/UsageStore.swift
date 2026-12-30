@@ -31,6 +31,7 @@ final class UsageStore {
     @ObservationIgnored private var inFlightRefresh: Task<Void, Never>?
     @ObservationIgnored private var inFlightSources = Set<SourceKey>()
     @ObservationIgnored private var credentialRevisions: [SourceKey: Int] = [:]
+    @ObservationIgnored let heatmap: ActivityArchive
     @ObservationIgnored let quotaHistory: QuotaHistory
 
     /// Replacing/removing a connection must never leave the previous
@@ -39,6 +40,7 @@ final class UsageStore {
         let key = SourceKey(provider: provider, account: account)
         credentialRevisions[key, default: 0] += 1
         quotaHistory.remove(key)
+        heatmap.remove(key)
         update(key) { state in
             state = ProviderState(provider: state.provider, account: state.account, canRestoreWidgetReading: false)
         }
@@ -55,10 +57,12 @@ final class UsageStore {
         hasCompletedInitialLoad: Bool = false,
         lastRefreshAt: Date? = nil,
         quotaHistory: QuotaHistory = QuotaHistory(),
+        heatmap: ActivityArchive = ActivityArchive(),
         now: @escaping @Sendable () -> Date = { .now }
     ) {
         self.providers = providers
         self.quotaHistory = quotaHistory
+        self.heatmap = heatmap
         self.enabledProviders = enabledProviders
         self.order = order
         self.now = now
@@ -66,7 +70,12 @@ final class UsageStore {
         self.lastRefreshAt = lastRefreshAt
         self.states = []
         self.states = arrangedStates(seeded: states)
-        quotaHistory.retain(Set(self.states.filter { enabledProviders.contains($0.provider) }.map(\.id)))
+        let active = Set(self.states.filter { enabledProviders.contains($0.provider) }.map(\.id))
+        quotaHistory.retain(active)
+        heatmap.retain(active, at: now())
+        for state in self.states where active.contains(state.id) {
+            if let snapshot = state.snapshot { heatmap.record(snapshot, for: state.id, at: now()) }
+        }
     }
 
     /// Puts providers in the user's order; any not in it follow in catalog
@@ -84,7 +93,9 @@ final class UsageStore {
         providers = providers.filter { $0.account == nil } + accountProviders.filter { $0.account != nil }
         let arranged = arrangedStates(seeded: states)
         if arranged != states { states = arranged }
-        quotaHistory.retain(Set(states.filter { enabledProviders.contains($0.provider) }.map(\.id)))
+        let active = Set(states.filter { enabledProviders.contains($0.provider) }.map(\.id))
+        quotaHistory.retain(active)
+        heatmap.retain(active, at: now())
         let added = Set(providers.map(\.sourceKey)).subtracting(before)
         guard !added.isEmpty else { return }
         await refresh(matching: { added.contains($0.sourceKey) }, isParticular: true, trigger: .manual)
@@ -151,6 +162,7 @@ final class UsageStore {
         enabledProviders = enabled
         for index in states.indices where disabled.contains(states[index].provider) {
             quotaHistory.remove(states[index].id)
+            heatmap.remove(states[index].id)
             credentialRevisions[states[index].id, default: 0] += 1
             states[index] = ProviderState(provider: states[index].provider, account: states[index].account, canRestoreWidgetReading: false)
         }
@@ -245,13 +257,19 @@ final class UsageStore {
     private func apply(_ result: Result<ProviderSnapshot, any Error>, to id: SourceKey) {
         let date = now()
         let history = quotaHistory
+        let archive = heatmap
         update(id) { state in
             state.isRefreshing = false
             state.lastAttemptAt = date
             switch result {
             case .success(var snapshot):
                 snapshot.account = state.account
-                if snapshot.status == .notAuthenticated { history.remove(id) }
+                if snapshot.status == .notAuthenticated {
+                    history.remove(id)
+                    archive.remove(id)
+                } else {
+                    archive.record(snapshot, for: id, at: date)
+                }
                 if snapshot.status == .available && snapshot.quotaUnavailableReason == nil {
                     state.lastSuccessfulAt = snapshot.dataDate
                 }
@@ -264,8 +282,9 @@ final class UsageStore {
             case .failure(APIKeyClient.Failure.rateLimited(let until)):
                 state.failure = RefreshFailure(message: "Refresh temporarily limited", date: date, retryAt: until)
             case .failure(let error):
-                Log.provider.error("Refresh failed for \(id.provider.rawValue, privacy: .public): \(error.localizedDescription)")
-                state.failure = RefreshFailure(message: error.localizedDescription, date: date)
+                let cause = RefreshFailure.Cause(error: error)
+                Log.provider.error("Refresh failed for \(id.provider.rawValue, privacy: .public): \(cause.rawValue, privacy: .public)")
+                state.failure = RefreshFailure(message: error.localizedDescription, date: date, cause: cause)
             }
         }
     }

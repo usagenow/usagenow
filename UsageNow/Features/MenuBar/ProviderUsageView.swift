@@ -7,6 +7,7 @@ struct ProviderUsageView: View {
     let now: Date
     var serviceHealth: ServiceHealth? = nil
     var compact = false
+    var providerPreferences: ProviderPreferences? = nil
     @State private var expanded = false
     let onRetry: () -> Void
 
@@ -14,9 +15,18 @@ struct ProviderUsageView: View {
     @Environment(\.showsActivityHistory) private var showsActivityHistory
 
     var body: some View {
+        presentation.contextMenu {
+            if let providerPreferences {
+                ProviderPinButton(provider: state.provider, preferences: providerPreferences)
+            }
+        }
+    }
+
+    @ViewBuilder private var presentation: some View {
         if compact && !expanded {
             Button { expanded = true } label: {
-                CompactProviderRow(state: state, now: now, serviceHealth: serviceHealth)
+                CompactProviderRow(state: state, now: now, serviceHealth: serviceHealth,
+                                   pinned: providerPreferences?.pinned.contains(state.provider) == true)
             }.buttonStyle(.plain)
         } else {
             details
@@ -43,7 +53,13 @@ struct ProviderUsageView: View {
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
             } else {
-                header
+                HStack(spacing: 6) {
+                    header
+                    if let providerPreferences {
+                        ProviderPinButton(provider: state.provider, preferences: providerPreferences)
+                            .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                }
             }
             if let sourceLabel = snapshot?.sourceLabel {
                 Text(verbatim: sourceLabel)

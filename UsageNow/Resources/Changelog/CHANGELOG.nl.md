@@ -1,5 +1,13 @@
 # Wijzigingen
 
+## 1.6.0
+
+### Added
+
+- In het overzicht zie je de activiteit van de afgelopen 30 of 90 dagen. Lege vakjes markeren dagen zonder gegevens.
+- Zoek, filter en zet aanbieders vast. Bekijk drie symboolgroottes voor de menubalk en markeer lage resterende tegoeden.
+- De verbindingsstatus toont mogelijke vervolgstappen. Prognoses houden rekening met recente wijzigingen en pauzes.
+
 ## 1.5.0
 
 ### Added

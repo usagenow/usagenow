@@ -2,6 +2,14 @@
 
 What's New in German: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.6.0
+
+### Added
+
+- Die Übersicht zeigt die Aktivität der letzten 30 oder 90 Tage. Leere Felder stehen für Tage ohne Daten.
+- Anbieter lassen sich suchen, filtern und anheften. Probiere drei Symbolgrößen für die Menüleiste aus und hebe geringe Restkontingente hervor.
+- Der Verbindungsstatus zeigt mögliche nächste Schritte. Prognosen berücksichtigen den jüngsten Verbrauch und Pausen.
+
 ## 1.5.0
 
 ### Added

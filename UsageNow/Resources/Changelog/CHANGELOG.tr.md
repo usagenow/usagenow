@@ -1,3 +1,11 @@
+## 1.6.0
+
+### Added
+
+- Genel bakışta 30 veya 90 günlük etkinliği inceleyin. Boş hücreler verisi olmayan günleri gösterir.
+- Sağlayıcıları arayın, filtreleyin ve sabitleyin. Menü çubuğunda üç simge boyutunu önizleyin ve azalan kotayı vurgulayın.
+- Bağlantı durumu sonraki adımları önerir. Tahminler son kullanım değişikliklerini ve duraklamaları dikkate alır.
+
 ## 1.5.0
 
 ### Added

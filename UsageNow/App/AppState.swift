@@ -79,7 +79,8 @@ final class AppState {
             providers: providers + providerPreferences.accounts.compactMap { accountProviders[$0] },
             enabledProviders: providerPreferences.enabledProviders,
             order: providerPreferences.order,
-            quotaHistory: QuotaHistory(defaults: defaults)
+            quotaHistory: QuotaHistory(defaults: defaults),
+            heatmap: ActivityArchive(defaults: defaults)
         )
         let analyticsPreferences = AnalyticsPreferences(defaults: defaults)
         let client = NetworkTelemetryClient(
@@ -300,7 +301,9 @@ final class AppState {
             let visible = preferences.menuBarItems.visibleSources(in: store.states,
                 enabled: store.enabledProviders, set: accountSets.active)
             let choice = accountSets.menuBarChoice(fallback: preferences.menuBarChoice, states: store.states, enabled: store.enabledProviders)
-            menuBarClock.setActive(!firstRun.needsSetup && (!visible.isEmpty || choice.mode != .iconOnly))
+            let timed = visible.isEmpty ? choice.mode != .iconOnly
+                : visible.contains { preferences.menuBarItems.mode(for: $0) != .icon }
+            menuBarClock.setActive(!firstRun.needsSetup && timed)
         }
         apply()
         observe({ [preferences, store, accountSets, firstRun] in
@@ -589,6 +592,7 @@ private struct ShortcutPanelContent: View {
         MenuBarContentView(
             store: appState.store,
             preferences: appState.preferences,
+            providerPreferences: appState.providerPreferences,
             serviceHealth: appState.serviceHealth,
             navigation: appState.settingsNavigation,
             accountSets: appState.accountSets,

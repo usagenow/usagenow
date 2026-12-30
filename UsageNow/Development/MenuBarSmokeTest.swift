@@ -109,6 +109,16 @@ enum MenuBarSmokeTest {
             report("single-provider")
             state.preferences.menuBarItems = .init(layout: .providers, sources: [sources[0]])
             try await pause()
+            var iconsOnly = MenuBarItemsConfiguration(layout: .providers, sources: sources)
+            for source in sources { iconsOnly.setMode(.icon, for: source) }
+            state.preferences.menuBarItems = iconsOnly
+            try await pause()
+            guard !state.menuBarClock.isRunning else {
+                report("failed: clock remained active for icons without readings")
+                NSApplication.shared.terminate(nil)
+                return
+            }
+            report("icons-only-clock-paused")
             for iteration in 0..<8 {
                 report("four-providers-\(iteration)")
                 var items = MenuBarItemsConfiguration(layout: .providers, sources: sources)
@@ -117,6 +127,9 @@ enum MenuBarSmokeTest {
                     items.setMode(modes[(index + iteration) % modes.count], for: source)
                 }
                 state.preferences.menuBarItems = items
+                let sizes = MenuBarStyle.Size.allCases
+                state.preferences.menuBarStyle = MenuBarStyle(size: sizes[iteration % sizes.count],
+                    highlightsLowUsage: iteration.isMultiple(of: 2))
                 state.preferences.privacyMode = iteration.isMultiple(of: 2)
                 try await pause()
                 state.preferences.menuBarItems.move(sources[3], by: -3)

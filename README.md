@@ -16,6 +16,14 @@ A Homebrew cask is written and tested ([docs/homebrew-cask.rb](docs/homebrew-cas
 
 Requires macOS 15 or later. The app is signed with a Developer ID and notarized by Apple.
 
+## New in 1.6.0
+
+- **Overview** adds an activity heatmap for each account. Choose 30 or 90 days, then hover over a day or use the arrow keys for its exact value. Outlines indicate missing readings. A filled gray cell means zero. Available metrics depend on the provider. Privacy Mode hides credit amounts.
+- UsageNow keeps up to 90 days of daily token, request and credit totals on this Mac. It reuses available history and fills gaps as readings arrive. Disabling a provider or changing or deleting a connection clears the corresponding archive. Local tools may supply history again when reconnected. These aggregates stay out of telemetry and the widget snapshot.
+- **Settings › Providers** supports search, filters and pins. Pins also appear first in the popover, respecting the active account set. **Connection health** shows the last successful sync and ways to resolve connection problems.
+- **Settings › Menu Bar** previews three icon sizes and an optional low-quota indicator. The arrow marks a fresh limit with 15% or less left. Resetting the style preserves each icon's display mode.
+- **Usage forecasts** favor recent trends and wait for a second increase after an isolated spike.
+
 ## New in 1.5.0
 
 - **Usage forecasts** in the popover and Overview now follow each supported quota window and model family independently. The trend needs at least three fresh observations over 15 minutes. Stale or failed readings, long gaps, resets and unknown window lengths suppress it.

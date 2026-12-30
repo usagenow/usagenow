@@ -88,6 +88,13 @@ final class AppPreferences {
         didSet { defaults.set(menuBarAccount, forKey: Key.menuBarAccount) }
     }
 
+    var menuBarStyle: MenuBarStyle {
+        didSet {
+            guard oldValue != menuBarStyle else { return }
+            defaults.set(try? JSONEncoder().encode(menuBarStyle), forKey: "menuBarStyle.v1")
+        }
+    }
+
     var menuBarItems: MenuBarItemsConfiguration {
         didSet { defaults.set(try? JSONEncoder().encode(menuBarItems), forKey: Key.menuBarItems) }
     }
@@ -167,6 +174,8 @@ final class AppPreferences {
         menuBarDisplayMode = defaults.string(forKey: Key.menuBarDisplayMode)
             .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .default
         menuBarAccount = defaults.string(forKey: Key.menuBarAccount)
+        menuBarStyle = defaults.data(forKey: "menuBarStyle.v1")
+            .flatMap { try? JSONDecoder().decode(MenuBarStyle.self, from: $0) } ?? MenuBarStyle()
         menuBarItems = defaults.data(forKey: Key.menuBarItems)
             .flatMap { try? JSONDecoder().decode(MenuBarItemsConfiguration.self, from: $0) } ?? MenuBarItemsConfiguration()
         defaults.set(refreshInterval.rawValue, forKey: Key.refreshInterval)

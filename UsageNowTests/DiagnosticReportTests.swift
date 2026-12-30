@@ -79,6 +79,18 @@ struct DiagnosticReportTests {
         }
     }
 
+    @Test func connectionHealthIncludesOnlyTheSafeFailureCategory() {
+        let account = AccountTag(id: "private-id", name: "Secret Customer")
+        let failure = RefreshFailure(message: "secret-key server response /Users/jane/Hidden", date: now, cause: .timeout)
+        let state = ProviderState(provider: .codex, account: account, failure: failure)
+        let report = DiagnosticReport.make(states: [state], order: [.codex], enabled: [.codex],
+            hasAPIKey: { _ in false }, settings: settings, environment: environment, now: now)
+        #expect(report.contains("timeout"))
+        for privateText in ["Secret Customer", "private-id", "/Users/", "secret-key", "server response"] {
+            #expect(!report.contains(privateText))
+        }
+    }
+
     @Test func agesAreRelative() {
         #expect(DiagnosticReport.age(of: now.addingTimeInterval(-90), now: now) == "1m ago")
         #expect(DiagnosticReport.age(of: now.addingTimeInterval(7200), now: now) == "in 2h")

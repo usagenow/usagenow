@@ -56,9 +56,33 @@ struct ProviderState: Sendable, Equatable, Identifiable {
 }
 
 struct RefreshFailure: Sendable, Equatable {
-    /// Technical detail, shown as a tooltip.
+    enum Cause: String, Sendable {
+        case offline, timeout, authentication, permission, service, unknown
+
+        init(error: any Error) {
+            if let url = error as? URLError {
+                switch url.code {
+                case .notConnectedToInternet, .networkConnectionLost: self = .offline
+                case .timedOut: self = .timeout
+                case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed: self = .service
+                default: self = .unknown
+                }
+            } else if let failure = error as? APIKeyClient.Failure {
+                switch failure {
+                case .invalidCredential, .rejectedKey: self = .authentication
+                case .permissionDenied: self = .permission
+                case .unexpectedStatus(500...599): self = .service
+                default: self = .unknown
+                }
+            } else {
+                self = .unknown
+            }
+        }
+    }
+    /// Technical details are not included in diagnostics.
     var message: String
     var date: Date
     /// A provider-requested pause, not the quota's reset time.
     var retryAt: Date? = nil
+    var cause: Cause = .unknown
 }

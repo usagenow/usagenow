@@ -3,7 +3,6 @@ import SwiftUI
 
 /// The item shown in the system menu bar.
 struct MenuBarLabel: View {
-    private static let hasIconAsset = NSImage(named: "MenuBarIcon") != nil
 
     let clock: MenuBarClock
     let preferences: AppPreferences
@@ -12,16 +11,16 @@ struct MenuBarLabel: View {
 
     var body: some View {
         let choice = accountSets?.menuBarChoice(fallback: preferences.menuBarChoice, states: store.states, enabled: store.enabledProviders) ?? preferences.menuBarChoice
-        let snapshots = accountSets?.displaying(store.states, enabled: store.enabledProviders).compactMap(\.snapshot) ?? store.snapshots
-        if let usage = choice.mode.usage(in: snapshots, account: choice.account, at: clock.displayDate) {
+        let states = accountSets?.displaying(store.states, enabled: store.enabledProviders) ?? store.states.filter { store.enabledProviders.contains($0.provider) }
+        if choice.mode != .iconOnly, let reading = choice.statusReading(in: states, at: clock.displayDate),
+           let usage = reading.usage {
             HStack(spacing: 3) {
                 icon
                 // Left or used, matching the popover. Set a size rather than
                 // taking the default: the menu bar's own font is larger than
                 // the glyphs around it, so an unsized number sticks out.
-                Text(verbatim: preferences.usageAmountStyle.percent(usage))
-                    .font(.system(size: 11.5, weight: .medium))
-                    .monospacedDigit()
+                MenuBarValue(text: preferences.usageAmountStyle.percent(usage),
+                             low: preferences.menuBarStyle.warns(for: reading))
             }
         } else {
             icon
@@ -31,8 +30,8 @@ struct MenuBarLabel: View {
     @ViewBuilder
     private var icon: some View {
         Group {
-            if Self.hasIconAsset {
-                Image("MenuBarIcon")
+            if let image = ProviderMenuBarArtwork.brandImage(size: preferences.menuBarStyle.size) {
+                Image(nsImage: image)
                     .renderingMode(.template)
             } else {
                 Image(systemName: "chart.bar.fill")

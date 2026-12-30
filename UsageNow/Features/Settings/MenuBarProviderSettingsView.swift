@@ -43,6 +43,8 @@ struct MenuBarProviderSettingsView: View {
             }
         }
 
+        MenuBarStyleSettings(preferences: preferences, store: store, sets: accountSets)
+
         if preferences.menuBarItems.layout == .providers {
             Section("Selected accounts") {
                 ForEach(preferences.menuBarItems.sources, id: \.self) { source in

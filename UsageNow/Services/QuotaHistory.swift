@@ -64,6 +64,11 @@ final class QuotaHistory {
             pace.points = Array(pace.points.suffix(QuotaPace.maximumPoints))
             return pace
         }
+        // Local-only providers and cached replies used to re-encode all
+        // accounts on every refresh, even with no new quota observation.
+        guard current != old || readings.values.contains(where: { values in
+            values.contains { ($0.window.resetsAt ?? .distantPast) <= now }
+        }) else { return current }
         readings[key] = current
         // Account count and window count are not controlled by remote data.
         readings = readings.mapValues { Array($0.filter { ($0.window.resetsAt ?? .distantPast) > now }.prefix(12)) }
@@ -75,16 +80,17 @@ final class QuotaHistory {
 
     func remove(_ key: SourceKey) {
         if daily.removeValue(forKey: key.description) != nil { savePeaks() }
-        readings.removeValue(forKey: key.description)
-        persist()
+        if readings.removeValue(forKey: key.description) != nil { persist() }
     }
 
     func retain(_ keys: Set<SourceKey>) {
         let allowed = Set(keys.map(\.description))
         let retained = daily.filter { allowed.contains($0.key) }
         if retained.count != daily.count { daily = retained; savePeaks() }
-        readings = readings.filter { allowed.contains($0.key) }
-        persist()
+        if !readings.keys.allSatisfy(allowed.contains) {
+            readings = readings.filter { allowed.contains($0.key) }
+            persist()
+        }
     }
 
     func series(for source: SourceKey, period: OverviewPeriod, at date: Date) -> [QuotaSeries] {

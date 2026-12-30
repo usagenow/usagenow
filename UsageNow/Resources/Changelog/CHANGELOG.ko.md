@@ -2,6 +2,14 @@
 
 What's New in Korean: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.6.0
+
+### Added
+
+- 개요에서 30일 또는 90일간의 활동을 확인할 수 있습니다. 빈칸은 데이터가 없는 날입니다.
+- 제공업체를 검색하고 필터링하거나 고정할 수 있습니다. 메뉴 막대 아이콘을 세 가지 크기로 미리 보고 남은 사용량이 적으면 강조할 수 있습니다.
+- 연결 상태에 따라 해결 방법을 안내합니다. 최근 사용량 변화 및 일시 중단을 예측에 반영합니다.
+
 ## 1.5.0
 
 ### Added

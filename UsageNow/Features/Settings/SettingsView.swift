@@ -76,6 +76,7 @@ struct SettingsView: View {
                         accountSets: accountSets,
                         accountStates: store.states,
                         healthStore: store,
+                        makeReport: makeReport,
                         connections: connections,
                         setAPIKey: setAPIKey,
                         removeAccount: removeAccount
@@ -128,7 +129,7 @@ struct SettingsView: View {
     private func makeReport() -> String {
         DiagnosticReport.make(
             states: store.states,
-            order: providerPreferences.order,
+            order: providerPreferences.pinsFirst(providerPreferences.order, id: \.self),
             enabled: providerPreferences.enabledProviders,
             hasAPIKey: { connections?.saved.contains(SourceKey(provider: $0)) == true },
             settings: DiagnosticReport.Settings(
@@ -420,7 +421,7 @@ struct MenuBarSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: preferences.menuBarItems.layout == .providers ? 610 : 320)
+        .frame(height: min(ProvidersSettingsView.height, preferences.menuBarItems.layout == .providers ? 640 : 490))
     }
 }
 

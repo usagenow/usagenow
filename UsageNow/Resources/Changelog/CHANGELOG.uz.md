@@ -1,3 +1,11 @@
+## 1.6.0
+
+### Added
+
+- Umumiy körinişda 30 yoki 90 kunlik faollikni köring. Böş kataklar maʼlumot yöq kunlarni bildiradi.
+- Provayderlarni qidiring, filtrlang va mahkamlang. Menyu satrida uçta belgi ölçamini sinab köring va kam qolgan limitni ajratib körsating.
+- Ulaniş holati keyingi qadamni tavsiya qiladi. Prognoz sönggi sarf özgarişlari va tanaffuslarni hisobga oladi.
+
 ## 1.5.0
 
 ### Added

@@ -2,6 +2,14 @@
 
 What's New in Japanese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.6.0
+
+### Added
+
+- 概要で30日間または90日間の利用状況を確認できます。空白のマスはデータがない日を示します。
+- プロバイダの検索、絞り込み、固定に対応。メニューバーのアイコンを3つのサイズでプレビューし、残量が少ないときに強調表示できます。
+- 接続状況に対処方法が表示されます。予測には直近の利用量の変化や休止時間が反映されます。
+
 ## 1.5.0
 
 ### Added

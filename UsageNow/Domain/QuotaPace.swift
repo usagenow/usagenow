@@ -46,7 +46,28 @@ struct QuotaPace: Codable, Equatable, Sendable, Identifiable {
                   after.date.timeIntervalSince(before.date) <= Self.maximumGap,
                   after.used >= before.used else { return nil }
         }
-        let rate = (last.used.value - first.used.value) / last.date.timeIntervalSince(first.date)
+        // Prefer the most recent 30 minutes. Two hours of earlier activity
+        // should not trigger a warning after a sustained pause. Keep at least
+        // three points spanning 15 minutes even with sparse observations.
+        let cutoff = last.date.addingTimeInterval(-30 * 60)
+        let recent = points.firstIndex { $0.date >= cutoff } ?? 0
+        var start = min(recent, points.count - 3)
+        while start > 0 && last.date.timeIntervalSince(points[start].date) < Self.minimumSpan {
+            start -= 1
+        }
+        let sample = points[start...]
+        let baseline = sample[start]
+        if let lastChange = sample.last(where: { $0.used != last.used }),
+           let next = sample.first(where: { $0.date > lastChange.date }),
+           last.date.timeIntervalSince(next.date) >= Self.minimumSpan {
+            return .lastsUntilReset
+        }
+        // Wait for another rise before extrapolating a single isolated spike.
+        if last.used > baseline.used,
+           !sample.contains(where: { $0.used > baseline.used && $0.used < last.used }) {
+            return nil
+        }
+        let rate = (last.used.value - baseline.used.value) / last.date.timeIntervalSince(baseline.date)
         guard rate.isFinite, rate >= 0 else { return nil }
         guard rate > 0 else { return .lastsUntilReset }
         let exhaustion = last.date.addingTimeInterval((100 - last.used.value) / rate)

@@ -137,7 +137,8 @@ struct UsageNowApp: App {
     }
 
     private func menuBarContent(focusedSource: SourceKey? = nil) -> some View {
-        MenuBarContentView(store: appState.store, preferences: appState.preferences, serviceHealth: appState.serviceHealth,
+        MenuBarContentView(store: appState.store, preferences: appState.preferences,
+            providerPreferences: appState.providerPreferences, serviceHealth: appState.serviceHealth,
             navigation: appState.settingsNavigation, accountSets: appState.accountSets, focusedSource: focusedSource)
             .appLanguage(appState.preferences.languageAtLaunch)
             .environment(\.usageAmountStyle, appState.preferences.usageAmountStyle)

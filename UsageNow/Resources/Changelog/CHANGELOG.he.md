@@ -2,6 +2,14 @@
 
 What's New in Hebrew: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.6.0
+
+### Added
+
+- בסקירה אפשר לראות פעילות לאורך 30 או 90 ימים. תאים ריקים מציינים ימים ללא נתונים.
+- אפשר לחפש, לסנן ולנעוץ ספקים, לראות תצוגה מקדימה של שלושה גדלי סמלים בשורת התפריטים ולהדגיש מכסה נמוכה.
+- מצב החיבור מציע צעדים לפתרון בעיות. התחזיות מתחשבות בשינויים האחרונים בשימוש ובהפסקות.
+
 ## 1.5.0
 
 ### Added

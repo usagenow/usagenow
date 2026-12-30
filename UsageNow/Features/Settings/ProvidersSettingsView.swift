@@ -9,6 +9,7 @@ struct ProvidersSettingsView: View {
     var accountSets: AccountSets? = nil
     var accountStates: [ProviderState] = []
     var healthStore: UsageStore?
+    var makeReport: (() -> String)? = nil
     var connections: ProviderConnections?
     var setAPIKey: (String?, ProviderID, String?) async throws -> Void = { _, _, _ in }
     var removeAccount: (ProviderAccount) async throws -> Void = { _ in }
@@ -32,6 +33,8 @@ struct ProvidersSettingsView: View {
         let screen = NSScreen.main?.visibleFrame.height ?? 800
         return min(640, max(380, screen - 200))
     }
+    @State private var query = ""
+    @State private var filter: ProviderListFilter = .all
     @State private var showsHealth = false
     @State private var showsAccountSets = false
 
@@ -57,14 +60,37 @@ struct ProvidersSettingsView: View {
             }
 
             Section {
-                ForEach(preferences.order, id: \.self) { id in
-                    availableRow(ProviderCatalog.definition(for: id))
+                HStack {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                    TextField("Search providers", text: $query).textFieldStyle(.plain)
+                    if !query.isEmpty {
+                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.borderless).accessibilityLabel("Clear search")
+                    }
+                    Picker("Filter", selection: $filter) {
+                        ForEach(ProviderListFilter.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }.labelsHidden().fixedSize()
+                }
+                let visible = filter.results(query: query, preferences: preferences,
+                                             states: healthStore?.states ?? accountStates, at: .now)
+                if visible.isEmpty {
+                    HStack {
+                        Text("No matching providers").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Reset filters") { query = ""; filter = .all }
+                    }
+                } else {
+                    ForEach(visible, id: \.self) { id in
+                        availableRow(ProviderCatalog.definition(for: id), visible: visible)
+                    }
                 }
             } header: {
                 Text("Available")
             }
 
-            if !ProviderCatalog.comingSoon.isEmpty {
+            if query.isEmpty && filter == .all && !ProviderCatalog.comingSoon.isEmpty {
                 Section {
                     // One row: they're labels only, and a row each made the
                     // list taller than a laptop screen.
@@ -92,7 +118,7 @@ struct ProvidersSettingsView: View {
             Button("Done", role: .cancel) {}
         }
         .sheet(isPresented: $showsHealth) {
-            if let healthStore { ConnectionHealthSheet(store: healthStore) }
+            if let healthStore { ConnectionHealthSheet(store: healthStore, makeReport: makeReport) }
         }
         .sheet(isPresented: $showsAccountSets) {
             if let accountSets { AccountSetsSettingsView(sets: accountSets, states: accountStates) }
@@ -127,12 +153,20 @@ struct ProvidersSettingsView: View {
 
     /// A toggle row that can be dragged onto another to take its place.
     /// The context menu offers the same moves without a pointer.
-    private func availableRow(_ definition: ProviderDefinition) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+    private func availableRow(_ definition: ProviderDefinition, visible: [ProviderID]) -> some View {
+        let id = definition.id
+        let group = visible.filter { preferences.pinned.contains($0) == preferences.pinned.contains(id) }
+        func shift(_ offset: Int) {
+            guard let i = group.firstIndex(of: id), group.indices.contains(i + offset) else { return }
+            withAnimation(.snappy) { _ = preferences.move(id, to: group[i + offset], visible: visible) }
+        }
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "line.3.horizontal")
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
+                ProviderPinButton(provider: id, preferences: preferences)
+                    .labelStyle(.iconOnly).buttonStyle(.borderless)
                 Toggle(isOn: preferences.binding(for: definition.id)) {
                     ProviderRowLabel(definition: definition)
                 }
@@ -176,17 +210,15 @@ struct ProvidersSettingsView: View {
         .draggable(definition.id.rawValue)
         .dropDestination(for: String.self) { items, _ in
             guard let moved = items.first.flatMap(ProviderID.init(rawValue:)) else { return false }
-            withAnimation(.snappy) { preferences.move(moved, to: definition.id) }
-            return true
+            return withAnimation(.snappy) { preferences.move(moved, to: id, visible: visible) }
         }
         .contextMenu {
-            Button("Move Up") { withAnimation(.snappy) { preferences.move(definition.id, by: -1) } }
-                .disabled(preferences.order.first == definition.id)
-            Button("Move Down") { withAnimation(.snappy) { preferences.move(definition.id, by: 1) } }
-                .disabled(preferences.order.last == definition.id)
+            ProviderPinButton(provider: id, preferences: preferences)
+            Button("Move Up") { shift(-1) }.disabled(group.first == id)
+            Button("Move Down") { shift(1) }.disabled(group.last == id)
         }
-        .accessibilityAction(named: Text("Move Up")) { preferences.move(definition.id, by: -1) }
-        .accessibilityAction(named: Text("Move Down")) { preferences.move(definition.id, by: 1) }
+        .accessibilityAction(named: Text("Move Up")) { shift(-1) }
+        .accessibilityAction(named: Text("Move Down")) { shift(1) }
     }
 }
 

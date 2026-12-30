@@ -72,7 +72,9 @@ enum DiagnosticReport {
                 let keyStatus = index == 0 && ProviderCatalog.definition(for: id).apiKey != nil ? hasAPIKey(id) : nil
                 lines.append("- \(entry.label): \(describe(entry.state, keyStatus: keyStatus, now: now))")
                 if let failure = entry.state?.failure {
-                    let clean = failure.retryAt == nil ? "provider unavailable" : "refresh rate limited"
+                    // Only emit the fixed category. Server error text can contain identifiers.
+                    let category = failure.cause == .unknown ? "provider unavailable" : failure.cause.rawValue
+                    let clean = failure.retryAt == nil ? category : "refresh rate limited"
                     lines.append("  Last refresh failed \(age(of: failure.date, now: now)): \(clean)")
                 }
             }

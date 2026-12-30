@@ -9,6 +9,7 @@ struct MenuBarContentView: View {
 
     let store: UsageStore
     var preferences: AppPreferences? = nil
+    var providerPreferences: ProviderPreferences? = nil
     private var privacyMode: Bool { preferences?.privacyMode == true }
     var serviceHealth: ServiceHealthStore? = nil
     var navigation = SettingsNavigation()
@@ -89,8 +90,9 @@ struct MenuBarContentView: View {
         case .noProvidersEnabled:
             NoProvidersEnabledView { showSettings(.providers) }
         case .providers(let states):
-            let states = ProviderMenuBarReading.focusing(focusedSource,
-                in: accountSets?.displaying(states, enabled: store.enabledProviders) ?? states)
+            let visible = accountSets?.displaying(states, enabled: store.enabledProviders) ?? states
+            let sorted = providerPreferences?.pinsFirst(visible, id: \.provider) ?? visible
+            let states = ProviderMenuBarReading.focusing(focusedSource, in: sorted)
             ScrollView(.vertical) {
                 VStack(spacing: 0) {
                     if states.isEmpty {
@@ -102,7 +104,8 @@ struct MenuBarContentView: View {
                     ForEach(states) { state in
                         ProviderUsageView(state: state.presented(privacyMode: privacyMode, among: store.states),
                                           now: now, serviceHealth: serviceHealth?.readings[state.provider],
-                                          compact: preferences?.compactMode == true) {
+                                          compact: preferences?.compactMode == true,
+                                          providerPreferences: providerPreferences) {
                             Task { await store.refresh(sources: [state.id], trigger: .manual) }
                         }
                         if state.id != states.last?.id {

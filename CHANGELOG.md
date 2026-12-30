@@ -2,6 +2,14 @@
 
 All notable changes to UsageNow. This project follows [Semantic Versioning](https://semver.org).
 
+## 1.6.0
+
+### Added
+
+- Explore daily activity over 30 or 90 days in Overview. Blank cells mark days without data.
+- Search, filter and pin providers. Preview three menu bar icon sizes and highlight low remaining usage.
+- Connection health suggests what to try next. Usage forecasts adapt to recent changes and pauses.
+
 ## 1.5.0
 
 ### Added

@@ -15,6 +15,7 @@ final class ProviderPreferences {
     /// Providers that were available when the choice was last saved, so a
     /// provider added in an update can be turned on once.
     private static let knownKey = "knownProviders"
+    private static let pinnedKey = "pinnedProviders"
     private static let orderKey = "providerOrder"
     private static let accountsKey = "providerAccounts"
     /// What was available before `knownProviders` was recorded (0.2.x).
@@ -34,6 +35,41 @@ final class ProviderPreferences {
             guard enabledProviders != oldValue else { return }
             defaults.set(enabledProviders.map(\.rawValue).sorted(), forKey: Self.key)
         }
+    }
+
+    // Pins affect presentation only. The underlying order still drives the
+    // widget, account sets, and the position restored by unpinning.
+    private(set) var pinned: Set<ProviderID> {
+        didSet {
+            if pinned != oldValue { defaults.set(pinned.map(\.rawValue).sorted(), forKey: Self.pinnedKey) }
+        }
+    }
+
+    func togglePin(_ id: ProviderID) {
+        guard id.isAvailable else { return }
+        if !pinned.insert(id).inserted { pinned.remove(id) }
+    }
+
+    func pinsFirst<T>(_ items: [T], id: KeyPath<T, ProviderID>) -> [T] {
+        guard !pinned.isEmpty else { return items }
+        return items.filter { pinned.contains($0[keyPath: id]) }
+            + items.filter { !pinned.contains($0[keyPath: id]) }
+    }
+
+    /// Reorder only the visible slots in the same pin group. Searching
+    /// shouldn't move providers that aren't part of the results.
+    @discardableResult
+    func move(_ id: ProviderID, to target: ProviderID, visible: [ProviderID]) -> Bool {
+        let group = Set(visible.filter { pinned.contains($0) == pinned.contains(id) })
+        let slots = order.indices.filter { group.contains(order[$0]) }
+        var subset = slots.map { order[$0] }
+        guard id != target, let from = subset.firstIndex(of: id), let to = subset.firstIndex(of: target) else { return false }
+        subset.remove(at: from)
+        subset.insert(id, at: to)
+        var result = order
+        for (index, value) in zip(slots, subset) { result[index] = value }
+        order = result
+        return true
     }
 
     /// Every available provider, in the order the user arranged them. The
@@ -61,6 +97,7 @@ final class ProviderPreferences {
         accounts = defaults.data(forKey: Self.accountsKey)
             .flatMap { try? JSONDecoder().decode([ProviderAccount].self, from: $0) }?
             .filter { $0.provider.isAvailable && ProviderAccount.supportsAccounts($0.provider) } ?? []
+        pinned = Set((defaults.stringArray(forKey: Self.pinnedKey) ?? []).compactMap(ProviderID.init(rawValue:)).filter(\.isAvailable))
         order = Self.normalized(defaults.stringArray(forKey: Self.orderKey)?.compactMap(ProviderID.init(rawValue:)) ?? [])
         defer { defaults.set(ProviderCatalog.availableIDs.map(\.rawValue).sorted(), forKey: Self.knownKey) }
         guard let stored = defaults.stringArray(forKey: Self.key) else {

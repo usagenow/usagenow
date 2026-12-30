@@ -5,6 +5,7 @@ struct CompactProviderRow: View {
     let state: ProviderState
     let now: Date
     var serviceHealth: ServiceHealth?
+    var pinned = false
 
     @Environment(\.locale) private var locale
 
@@ -16,6 +17,7 @@ struct CompactProviderRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(verbatim: state.displayName).font(.headline)
+                    if pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.tint) }
                     if let serviceHealth, serviceHealth.isFresh(at: now), serviceHealth.condition == .incident {
                         Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange)
                     }

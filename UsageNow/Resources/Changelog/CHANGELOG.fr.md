@@ -2,6 +2,14 @@
 
 What's New in French: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.6.0
+
+### Added
+
+- La vue d’ensemble affiche l’activité sur 30 ou 90 jours. Les cases vides indiquent les jours sans données.
+- Recherchez, filtrez et épinglez les fournisseurs. Prévisualisez trois tailles d’icônes dans la barre des menus et signalez les quotas faibles.
+- L’état des connexions suggère la marche à suivre. Les prévisions tiennent compte des variations récentes et des pauses.
+
 ## 1.5.0
 
 ### Added

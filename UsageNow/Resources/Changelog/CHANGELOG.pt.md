@@ -2,6 +2,14 @@
 
 What's New in Portuguese: each version's changes, shorter than CHANGELOG.md. Headings stay in English; the app translates them. A version missing here shows in English.
 
+## 1.6.0
+
+### Added
+
+- A visão geral mostra a atividade de 30 ou 90 dias. As células vazias indicam dias sem dados.
+- Busque, filtre e fixe provedores. Confira três tamanhos de ícone na barra de menus e destaque quando restar pouca cota.
+- O estado da conexão sugere os próximos passos. As previsões consideram mudanças recentes no uso e as pausas.
+
 ## 1.5.0
 
 ### Added

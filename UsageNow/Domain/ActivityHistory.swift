@@ -43,7 +43,7 @@ struct ActivityPeriod: Sendable, Equatable {
 struct ActivityHistory: Sendable, Equatable {
     /// What the chart's bars measure. Tokens where the tool records them;
     /// otherwise the tool's own meter.
-    enum Metric: Sendable, Equatable {
+    enum Metric: Sendable, Hashable, CaseIterable {
         case tokens
         case credits
         case requests
@@ -52,6 +52,8 @@ struct ActivityHistory: Sendable, Equatable {
     struct Day: Sendable, Equatable, Identifiable {
         /// Midnight at the start of the day.
         var start: Date
+        /// False for a placeholder inserted by a local reader to pad the 30-day chart.
+        var hasObservation = true
         var tokens: Int64 = 0
         var requests: Int64 = 0
         var isRequestCountKnown = true
@@ -102,6 +104,7 @@ extension ActivityHistory {
             let summary = ActivitySummary(records: byDay[start] ?? [], since: start, prices: prices)
             return Day(
                 start: start,
+                hasObservation: byDay[start] != nil || start == period.today,
                 tokens: summary.tokens,
                 requests: summary.isRequestCountKnown ? summary.requests : 0,
                 isRequestCountKnown: summary.isRequestCountKnown,
@@ -132,7 +135,7 @@ extension ActivityHistory {
             byDay[start, default: (0, 0)].requests += 1
         }
         let days = period.dayStarts.map { start in
-            Day(start: start, requests: byDay[start]?.requests ?? 0, credits: byDay[start]?.credits ?? 0)
+            Day(start: start, hasObservation: byDay[start] != nil || start == period.today, requests: byDay[start]?.requests ?? 0, credits: byDay[start]?.credits ?? 0)
         }
         self.init(
             metric: .credits,
@@ -153,7 +156,7 @@ extension ActivityHistory {
         for date in dates where date >= period.start {
             byDay[period.dayStart(for: date), default: 0] += 1
         }
-        let days = period.dayStarts.map { Day(start: $0, requests: byDay[$0] ?? 0) }
+        let days = period.dayStarts.map { Day(start: $0, hasObservation: byDay[$0] != nil || $0 == period.today, requests: byDay[$0] ?? 0) }
         self.init(
             metric: .requests,
             days: days,

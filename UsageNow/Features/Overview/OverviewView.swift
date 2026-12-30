@@ -156,7 +156,7 @@ struct OverviewView: View {
                 ContentUnavailableView("No accounts in this set", systemImage: "square.stack.3d.up")
             }
             ForEach(visibleStates) { state in
-                OverviewAccountCard(state: state, period: period, now: now,
+                OverviewAccountCard(state: state, period: period, now: now, archive: store.heatmap,
                     history: period == .today ? [] : store.quotaHistory.series(for: state.id, period: period, at: now))
             }
         }.padding(24)
@@ -167,6 +167,7 @@ private struct OverviewAccountCard: View {
     let state: ProviderState
     let period: OverviewPeriod
     let now: Date
+    let archive: ActivityArchive
     var history: [QuotaSeries] = []
 
     @Environment(\.usageAmountStyle) private var usageAmountStyle
@@ -261,13 +262,15 @@ private struct OverviewAccountCard: View {
             }
         } else if state.isMasked {
             Label("Privacy Mode", systemImage: "eye.slash").foregroundStyle(.secondary)
-        } else if snapshot.quotaUnavailableReason != .permissionDenied {
+        } else if snapshot.activity.history != nil && snapshot.quotaUnavailableReason != .permissionDenied {
             Text("No local activity for this period").foregroundStyle(.secondary)
         }
         if let history = snapshot.activity.history, history.hasActivity {
             OverviewInsightsView(insights: OverviewInsights(history: history, reading: reading, period: period, now: now),
                                  period: period)
         }
+        let days = archive.cells(for: state.id, at: now, privacyMode: state.isMasked)
+        UsageHeatmap(cells: days, preferred: snapshot.activity.history?.metric == .credits ? .credits : .tokens)
         if !reading.models.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Models").font(.subheadline.weight(.semibold))
